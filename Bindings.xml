@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="JDRUCLASSCODEX_TOGGLE" header="JDRUCLASSCODEX" category="ADDONS">
+        SlashCmdList.JDRUCLASSCODEX("")
+    </Binding>
+</Bindings>

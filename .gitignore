@@ -1,0 +1,13 @@
+# Local builds
+*.zip
+.release/
+__pycache__/
+
+# Local only
+/dev/deploy.ps1
+/dev/tools/source
+/dev/docs
+
+# Windows
+Thumbs.db
+desktop.ini

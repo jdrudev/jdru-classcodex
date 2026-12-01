@@ -1,0 +1,77 @@
+<p align="center"><img src="assets/logo.svg" alt="Jdru ClassCodex" width="420"></p>
+
+# Jdru ClassCodex
+
+Every class's spellbook and talents, because you should know what's about to hit you.
+
+Browse any class's spells and talent trees in game, with the game's own tooltips
+and a role tag on each spell. For **WoW: Forever**.
+
+## Install
+
+Get it from [CurseForge](https://www.curseforge.com/wow/addons/jdru-class-codex).
+
+To install it by hand, download the zip from
+[GitHub releases](https://github.com/jdrudev/jdru-classcodex/releases) and copy
+the `JdruClassCodex` folder into:
+
+```
+World of Warcraft\_forever_\Interface\AddOns\
+```
+
+If you have the old ClassCodex, turn it off first. Both use `/codex`.
+
+## Using the codex
+
+- **Open it:** click the book tab on your spellbook or talent window, type
+  `/codex`, or set a key under **Options > Keybindings > AddOns**.
+- **Pick a class:** use the tabs on the left, then pick all specs, one spec or
+  weapon skills on the right.
+- **Filter by role:** use the icons at the top, such as interrupts, crowd control
+  or defensives. Click the icon again to show everything.
+- **Look up a spell:** hover over it for its tooltip, ranks and the talents that
+  change it. Tap Shift to step down a rank. Shift-click to link it in chat.
+- **See talents:** click **Talents** for all three trees. They're read-only.
+- **Move it:** drag the window anywhere. It remembers where you put it.
+
+## What can I train
+
+Click the **plus tab** on your spellbook for your own class's list:
+
+- available now and coming soon
+- weapon skills, and which city teaches them
+- missing requirements or talents, and what's not available yet
+- what your class trainer doesn't sell, such as books and quest rewards
+
+Costs appear once you've visited your class trainer. The Honored price (10% off)
+is in the tooltip.
+
+## Options
+
+Go to **Options > AddOns > Jdru ClassCodex** or type `/codex options` to change
+the window size or hide What can I train.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/codex` | Opens ClassCodex, on your target's class if you're targeting a player |
+| `/codex <class> [talents]` | Opens a class, e.g. `/codex rogue` or `/codex mage talents` |
+| `/codex target [talents]` | Opens your target's class |
+| `/codex train` | Shows what you can train, with your spellbook open |
+| `/codex scale 0.5-1.5` | Changes the window size |
+| `/codex reset` | Puts the window back in place, at the default size |
+| `/codex options` | Opens the options page |
+
+## Is something wrong?
+
+- Tooltips show base values, not another player's talents, gear or rank.
+- Spell lists and talent trees are part of the addon, so they need an update after
+  a patch.
+- Talent text and the interface are English only.
+
+## Links
+
+- [CurseForge](https://www.curseforge.com/wow/addons/jdru-class-codex)
+- [GitHub](https://github.com/jdrudev/jdru-classcodex)
+- [Report a problem](https://github.com/jdrudev/jdru-classcodex/issues)

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" width="520" height="128">
+  <style>
+    .word { fill: #16161A; font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    .sub { fill: #6B6B76; }
+    @media (prefers-color-scheme: dark) {
+      .word { fill: #F4F4F6; }
+      .sub { fill: #A0A0AB; }
+    }
+  </style>
+  <rect width="128" height="128" rx="28" fill="#5B4BDB"/>
+  <g fill="#FFFFFF">
+    <rect x="22" y="34" width="36" height="60" rx="8"/>
+    <rect x="62" y="34" width="36" height="60" rx="8"/>
+    <rect x="101" y="42" width="11" height="12" rx="3"/>
+    <rect x="101" y="58" width="11" height="12" rx="3"/>
+    <rect x="101" y="74" width="11" height="12" rx="3"/>
+  </g>
+  <g fill="#5B4BDB">
+    <rect x="30" y="46" width="20" height="6" rx="3"/>
+    <rect x="30" y="61" width="20" height="6" rx="3"/>
+    <rect x="30" y="76" width="12" height="6" rx="3"/>
+    <rect x="70" y="46" width="20" height="6" rx="3"/>
+    <rect x="70" y="61" width="20" height="6" rx="3"/>
+    <rect x="70" y="76" width="12" height="6" rx="3"/>
+  </g>
+  <text x="156" y="70" class="word" font-size="52" font-weight="800" letter-spacing="-1.5">class codex</text>
+  <text x="158" y="104" class="word sub" font-size="22" font-weight="600" letter-spacing="4">BY JDRU</text>
+</svg>
