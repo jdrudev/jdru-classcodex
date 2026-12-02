@@ -264,8 +264,8 @@ local LIST_W = 440
 local ROW_H, HEAD_OPEN, HEAD_FOLDED = 38, 36, 26
 local GAP_OPEN, GAP_FOLDED = 14, 2 -- below a section
 local NAME_X, NAME_W, LEVEL_X, LEVEL_W = 56, 230, 290, 56
-local INK = { 0.22, 0.12, 0.03 }
-local INK_SUB = { 0.38, 0.27, 0.16 }
+local INK = { 0.149, 0.075, 0.024 } -- the native book's
+local INK_SUB = INK
 local INK_FADED = { 0.5, 0.4, 0.28 } -- what you already know
 local HAS_TOTAL = { now = true, soon = true, missing = true, talent = true, later = true }
 
@@ -334,7 +334,7 @@ local function CreateRow(i)
     r.look = ns.CreateSpellIcon(r, 32)
     r.look:SetPoint("LEFT", 14, 1)
     r.name = Text(r, 14)
-    r.sub = Text(r, 11)
+    r.sub = Text(r, 12)
     r.sub:SetPoint("BOTTOMLEFT", NAME_X, 6)
     r.level = Text(r, 12)
     r.level:SetPoint("LEFT", LEVEL_X, 0)

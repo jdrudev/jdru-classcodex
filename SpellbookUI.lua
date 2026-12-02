@@ -33,9 +33,9 @@ local TALENT_TINT = { 1, 0.82, 0.3 } -- spells that are talents
 local ART_TOP = 46 -- the page atlas has an empty band this tall at its top; it's clipped away
 local WEAPON_GAP = 18          -- extra space above the Weapon skills tab
 
--- Text colours: dark ink on the parchment
+-- Text colours: the native book's dark ink on the parchment
 local colors = {
-    name = { 0.22, 0.12, 0.03 }, sub = { 0.38, 0.27, 0.16 }, header = { 0.16, 0.08, 0.01 },
+    name = { 0.149, 0.075, 0.024 }, sub = { 0.149, 0.075, 0.024 }, header = { 0.16, 0.08, 0.01 },
     known = "ff1d7a1d", race = "ff9a3a10", mods = "ff7a4f05",
 }
 
@@ -414,10 +414,10 @@ local function CreateEntry(parent, i)
     b.name:SetPoint("TOPLEFT", b.iconFrame, "TOPRIGHT", 10, -3)
     b.name:SetWordWrap(true)
     b.name:SetMaxLines(2)
-    b.sub = Label(b, "GameFontHighlightSmall", 11)
+    b.sub = Label(b, "GameFontHighlightSmall", 12)
     b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
     b.sub:SetWordWrap(false)
-    b.tag = Label(b, "GameFontNormalSmall", 10)
+    b.tag = Label(b, "GameFontNormalSmall", 11)
     b.tag:SetPoint("TOPLEFT", b.sub, "BOTTOMLEFT", 0, -1)
     b.tag:SetWordWrap(false)
 
@@ -452,6 +452,7 @@ local function FillEntry(b, s, class, mods)
     b.name:SetText(ns.AbilityName(s))
     b.name:SetTextColor(unpack(colors.name))
     b.sub:SetTextColor(unpack(colors.sub))
+    b.tag:SetTextColor(unpack(colors.sub))
 
     local sub, tags
     if s.weapon then
@@ -464,7 +465,7 @@ local function FillEntry(b, s, class, mods)
         if s.race then tags[#tags + 1] = "|c" .. colors.race .. RaceShort(s.race) .. "|r" end
         local count = 0
         for _, x in ipairs(mods[ranks[1]] or {}) do if not x.teaches then count = count + 1 end end
-        if count > 0 then tags[#tags + 1] = string.format("|c%s%d talent mod%s|r", colors.mods, count, count > 1 and "s" or "") end
+        if count > 0 then tags[#tags + 1] = string.format("%d talent mod%s", count, count > 1 and "s" or "") end
     end
 
     local passive = not s.weapon and ns.IsPassive(s) or false
@@ -473,7 +474,6 @@ local function FillEntry(b, s, class, mods)
         -- like the native book: just "Passive" under the name; the level moves to the tag line
         table.insert(tags, 1, sub)
         sub = s.race and "Racial Passive" or "Passive"
-        b.sub:SetTextColor(unpack(colors.name))
     end
     b.sub:SetText(sub)
     b.tag:SetText(table.concat(tags, "  "))
@@ -577,13 +577,15 @@ local function SelectTab(tab)
 end
 
 local function CreateRoleBar()
-    -- in the native tabs' frames, resting on the page like them. Native tabs are
+    -- in the native tabs' frames, over the page's dark lip and down to the parchment like them. Native tabs are
     -- 36px in a 43x38 frame; nine of those wouldn't fit beside the buttons.
     local SIZE, STEP = 26, 33
     local FRAME_W, FRAME_H = SIZE * 43 / 36, SIZE * 38 / 35
+    local LIP = 9 -- height of the page art's dark lip
     roleBar = CreateFrame("Frame", nil, ns.frame)
     roleBar:SetSize((#ns.ROLES + 1) * STEP - (STEP - SIZE), SIZE)
-    roleBar:SetPoint("BOTTOMLEFT", ns.frame.content, "TOPLEFT", 73, 0) -- clear of the portrait
+    roleBar:SetPoint("BOTTOMLEFT", ns.frame.content, "TOPLEFT", 73, -LIP) -- clear of the portrait
+    roleBar:SetFrameLevel(ns.frame:GetFrameLevel() + 20) -- above the page art
     roleBar.buttons = {}
     local function Art(r, atlas, y)
         if not ns.HasAtlas(atlas) then return nil end
@@ -600,6 +602,18 @@ local function CreateRoleBar()
         r.key = key -- nil for "All roles"
         r.icon = r:CreateTexture(nil, "ARTWORK")
         r.icon:SetAllPoints()
+        if ns.HasAtlas(SQUARE_MASK) then -- rounded corners
+            local mask = r:CreateMaskTexture()
+            mask:SetAllPoints(r.icon)
+            mask:SetAtlas(SQUARE_MASK)
+            r.icon:AddMaskTexture(mask)
+        end
+        -- the pale line under an unselected native tab
+        r.line = r:CreateTexture(nil, "ARTWORK", nil, 1)
+        r.line:SetPoint("BOTTOMLEFT", 3, 0)
+        r.line:SetPoint("BOTTOMRIGHT", -3, 0)
+        r.line:SetHeight(1)
+        r.line:SetColorTexture(0.33, 0.41, 0.44, 1)
         r.plain, r.lit, r.glow = Art(r, "spellbook-Tab-Frame-C60", 1), Art(r, "spellbook-Tab-Frame-Glow-C60", 1), Art(r, "spellbook-Tab-Frame-glow-gradient-C60", 0)
         local setBorder = not (r.plain and r.lit) and ns.AddBorder(r, r.icon, 2) or nil
         function r:SetState(on, empty)
@@ -610,6 +624,7 @@ local function CreateRoleBar()
                 self.lit:SetShown(on)
                 if self.glow then self.glow:SetShown(on) end
             end
+            self.line:SetShown(not on)
             self.icon:SetDesaturated(empty)
             local v = empty and 0.6 or 1
             self.icon:SetVertexColor(v, v, v)
@@ -645,6 +660,12 @@ function ns.CreateSpellbook(parent)
     book = CreateFrame("Frame", nil, parent)
     book:SetAllPoints()
     ns.spellbook = book
+
+    -- the native header's flat warm brown, over the window template's grey
+    local headerBg = book:CreateTexture(nil, "BACKGROUND", nil, -8)
+    headerBg:SetPoint("TOPLEFT", ns.frame, "TOPLEFT", 2, -21)
+    headerBg:SetPoint("BOTTOMRIGHT", ns.frame.content, "TOPRIGHT", 3, 0)
+    headerBg:SetColorTexture(0.11, 0.09, 0.07, 1)
 
     page = ns.CreatePage(book)
     AddPager(page)
