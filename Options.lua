@@ -8,7 +8,7 @@ Uses the Settings API (canvas layout) when the client has it, else the old
 Interface Options. /codex options opens it.
 ]]
 
-local addonName, ns = ...
+local _, ns = ...
 
 local DESCRIPTION = "Browse every class's spellbook and talent trees, with the real in-game tooltip and a role "
     .. "tag on each spell (Defensive, Crowd control, Interrupt and so on). Use it to learn what other classes can "
@@ -38,11 +38,7 @@ local function Build()
 
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, -2)
-    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-    local version = get and get(addonName, "Version")
-    -- the release tag, e.g. "v1.0.0"; a local copy still has the packager's placeholder
-    version = version and (version:find("@") and "dev" or "v" .. version:gsub("^v", ""))
-    title:SetText(ns.TITLE .. (version and ("  |cff999999" .. version .. "|r") or ""))
+    title:SetText(ns.TITLE .. ns.VERSION_TEXT)
 
     local by = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     by:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)

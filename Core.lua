@@ -53,6 +53,16 @@ ns.ADDON_ICON = "Interface\\Icons\\INV_Misc_Book_09" -- keep in step with the .t
 ns.ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- circular mask texture (fallback)
 ns.CHAT_PREFIX = "|cffffd100" .. ns.TITLE .. ":|r "
 
+-- The release tag from the .toc, e.g. "v1.0.1"; a local copy still has the packager's
+-- placeholder, so it's "dev"
+do
+    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    local version = get and get(addonName, "Version")
+    ns.VERSION = type(version) == "string" and (version:find("@") and "dev" or "v" .. version:gsub("^v", "")) or nil
+end
+-- The version, in grey, to go after a title
+ns.VERSION_TEXT = ns.VERSION and "  |cff999999" .. ns.VERSION .. "|r" or ""
+
 ---------------------------------------------------------------------------
 -- API helpers. Each one copes with the API being missing, so the addon keeps
 -- working if a client update renames something.
@@ -465,7 +475,7 @@ function ns.Show(class, mode)
     frame:SetSize(unpack(SIZES[st.mode] or SIZES.spells))
     if not frame:IsShown() then MatchScale(frame); PlaceWindow(frame) end
     for c, b in pairs(frame.classTabs) do b:SetSelected(c == st.class) end
-    if frame.SetTitle then frame:SetTitle(ns.TITLE .. ": " .. ns.CLASS_NAMES[st.class]) end
+    if frame.SetTitle then frame:SetTitle(ns.TITLE .. ": " .. ns.CLASS_NAMES[st.class] .. ns.VERSION_TEXT) end
     frame.spellsBtn:SetEnabled(st.mode ~= "spells")
     frame.talentsBtn:SetEnabled(st.mode ~= "talents")
 
