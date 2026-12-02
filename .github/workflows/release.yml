@@ -15,9 +15,12 @@ jobs:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
       GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # packager needs tags/history
 
       # v2.7.0 maps Interface 16xxx to WoW: Forever. Do not use the floating v2 tag.
       - uses: BigWigsMods/packager@v2.7.0
+        with:
+          # Label shown on CurseForge. Blank before the ":" keeps the default zip name.
+          args: '-n ":{package-name}-{project-version}"'
