@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Title: Jdru ClassCodex
 ## Notes: Browse every class's spellbook and talent trees. Hover for the real in-game tooltip. /codex
+## Category: Jdru
 ## Author: jdrudev
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
