@@ -2,7 +2,8 @@
 
 The page under Options > AddOns > Jdru ClassCodex: what the addon does, the
 window scale (JdruClassCodexDB.scale, also /codex scale and /codex reset), hiding
-What can I train (JdruClassCodexDB.hideTrain) and every slash command.
+What can I train (JdruClassCodexDB.hideTrain), one spellbook entry per rank
+(unless groupRanks), the minimap button (hideMinimap) and every slash command.
 
 Uses the Settings API (canvas layout) when the client has it, else the old
 Interface Options. /codex options opens it.
@@ -103,9 +104,34 @@ local function Build()
         ns.UpdateTrainTab()
     end)
 
+    -- A checkbox under the last one, for a JdruClassCodexDB key
+    local function Check(below, label, get, set)
+        local c = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+        c:SetSize(26, 26)
+        c:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -2)
+        c.label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        c.label:SetPoint("LEFT", c, "RIGHT", 4, 0)
+        c.label:SetText(label)
+        c.get = get
+        c:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
+        return c
+    end
+    local split = Check(hide, "List each spell rank separately",
+        function() return not JdruClassCodexDB.groupRanks end,
+        function(on)
+            JdruClassCodexDB.groupRanks = not on or nil
+            if ns.spellbook and ns.spellbook:IsVisible() then ns.RefreshSpellbook() end
+        end)
+    local minimap = Check(split, "Show the minimap button",
+        function() return not JdruClassCodexDB.hideMinimap end,
+        function(on)
+            JdruClassCodexDB.hideMinimap = not on or nil
+            ns.UpdateMinimap()
+        end)
+
     -- slash commands
     local cmdHeader = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    cmdHeader:SetPoint("TOPLEFT", hide, "BOTTOMLEFT", 4, -14)
+    cmdHeader:SetPoint("TOPLEFT", minimap, "BOTTOMLEFT", 4, -14)
     cmdHeader:SetText("Slash commands")
     local prev = cmdHeader
     for _, c in ipairs(COMMANDS) do
@@ -127,6 +153,7 @@ local function Build()
 
     f:SetScript("OnShow", function()
         hide:SetChecked(JdruClassCodexDB.hideTrain and true or false)
+        for _, c in ipairs({ split, minimap }) do c:SetChecked(c.get() and true or false) end
         local v = JdruClassCodexDB.scale or (ns.frame and ns.frame:GetScale()) or 1
         slider:SetValue(v)
         ShowScale(v)

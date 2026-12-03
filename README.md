@@ -23,14 +23,17 @@ If you have the old ClassCodex, turn it off first. Both use `/codex`.
 
 ## Using the codex
 
-- **Open it:** click the book tab on your spellbook or talent window, type
-  `/codex`, or set a key under **Options > Keybindings > AddOns**.
+- **Open it:** click the minimap button or the book tab on your spellbook or
+  talent window, type `/codex`, or set a key under **Options > Keybindings > AddOns**.
+- **The minimap button:** drag it around the edge. Its right-click menu can pin it.
 - **Pick a class:** use the tabs on the left, then pick all specs, one spec or
   weapon skills on the right.
 - **Filter by role:** use the icons at the top, such as interrupts, crowd control
   or defensives. Click the icon again to show everything.
-- **Look up a spell:** hover over it for its tooltip, ranks and the talents that
-  change it. Tap Shift to step down a rank. Shift-click to link it in chat.
+- **Look up a spell:** each rank has its own entry. Hover over it for its tooltip
+  and the talents that change it. Shift-click to link it in chat. To group the
+  ranks under one entry, untick the option (see Options); then tap Shift to step
+  down a rank.
 - **See talents:** click **Talents** for all three trees. They're read-only.
 - **Move it:** drag the window anywhere. It remembers where you put it.
 
@@ -49,7 +52,8 @@ is in the tooltip.
 ## Options
 
 Go to **Options > AddOns > Jdru ClassCodex** or type `/codex options` to change
-the window size or hide What can I train.
+the window size, hide What can I train, group spell ranks under one entry, or
+hide the minimap button.
 
 ## Commands
 

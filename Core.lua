@@ -547,6 +547,7 @@ BINDING_NAME_JDRUCLASSCODEX_TOGGLE = "Toggle " .. ns.TITLE
 -- JdruClassCodexDB (saved per account) holds:
 --   pos, scale       window position and size          lastClass       class last viewed
 --   hideTrain        What can I train hidden in Options   trainFolds      its folded sections
+--   groupRanks       one spellbook entry per spell, not per rank   hideMinimap, minimapAngle, minimapPinned
 --   prices, quoted, scans, priceBuild   training costs (TrainUI.lua)
 local ev = CreateFrame("Frame")
 ns.RegisterEvents(ev, "ADDON_LOADED")

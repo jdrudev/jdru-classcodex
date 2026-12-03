@@ -96,6 +96,19 @@ local entries, sideTabs = {}, {}
 local currentList, currentPage = {}, 1
 local hovered -- the grid entry under the mouse (for Shift-tap rank stepping)
 
+-- Unless JdruClassCodexDB.groupRanks, each rank gets its own grid entry: a view of
+-- the ability that reads through to it, with .fixedRank set. Made once per ability.
+local rankViews = setmetatable({}, { __mode = "k" })
+local function RankViews(s)
+    local views = rankViews[s]
+    if not views then
+        views = {}
+        for r = 1, #s[1] / 2 do views[r] = setmetatable({ s[1], fixedRank = r }, { __index = s }) end
+        rankViews[s] = views
+    end
+    return views
+end
+
 ---------------------------------------------------------------------------
 -- Talent <-> spell links. The generator stores, for each talent, the
 -- first-rank IDs of the abilities it changes (t.mods), and tags abilities a
@@ -300,7 +313,7 @@ local function AddSpellLines(btn)
 
     if btn.train then ns.AddTrainCostLines(btn.train, id) end
 
-    if nRanks > 1 and btn.canStep then
+    if nRanks > 1 and btn.canStep and not s.fixedRank then
         GameTooltip:AddLine("Tap Shift to step down a rank, Shift-click to link it", 0.5, 0.5, 0.5)
     else
         GameTooltip:AddLine("Shift-click to link it", 0.5, 0.5, 0.5)
@@ -312,7 +325,7 @@ local function ShowSpellTooltip(btn)
     if not s then return end
     if s.weapon then return ns.ShowWeaponTooltip(btn) end
     local nRanks = #s[1] / 2
-    btn.rank = btn.rank or nRanks
+    btn.rank = s.fixedRank or btn.rank or nRanks
     if btn.rank > nRanks or btn.rank < 1 then btn.rank = nRanks end -- wraps after stepping below rank 1
     ns.SetSpellTooltip(btn, s[1][btn.rank * 2 - 1], AddSpellLines)
 end
@@ -432,7 +445,7 @@ local function CreateEntry(parent, i)
         if self.spell and ns.IsLinkClick() then
             local ranks = self.spell[1]
             local n = #ranks / 2
-            local r = self.rank or n
+            local r = self.spell.fixedRank or self.rank or n
             if r < 1 or r > n then r = n end
             self.linked = true -- so releasing Shift doesn't also step the rank
             ns.LinkSpell(ranks[r * 2 - 1])
@@ -446,9 +459,10 @@ end
 local function FillEntry(b, s, class, mods)
     local ranks = s[1]
     local n = #ranks / 2
-    local maxId = ranks[#ranks - 1]
+    local r = s.fixedRank
+    local iconId = r and ranks[r * 2 - 1] or ranks[#ranks - 1]
     b.spell = s
-    b.icon:SetTexture(ns.GetSpellIcon(maxId))
+    b.icon:SetTexture(ns.GetSpellIcon(iconId))
     b.name:SetText(ns.AbilityName(s))
     b.name:SetTextColor(unpack(colors.name))
     b.sub:SetTextColor(unpack(colors.sub))
@@ -458,7 +472,8 @@ local function FillEntry(b, s, class, mods)
     if s.weapon then
         sub, tags = ns.WeaponEntryText(s.weapon, class, colors)
     else
-        sub = n > 1 and string.format("Lv %d-%d, %d ranks", ranks[2], ranks[#ranks], n) or string.format("Lv %d", ranks[2])
+        sub = r and string.format("Rank %d, Lv %d", r, ranks[r * 2])
+            or n > 1 and string.format("Lv %d-%d, %d ranks", ranks[2], ranks[#ranks], n) or string.format("Lv %d", ranks[2])
         tags = {}
         if s.note then tags[#tags + 1] = "|c" .. colors.race .. s.note .. "|r" end
         if s.talent then tags[#tags + 1] = "|c" .. colors.mods .. "Talent|r" end
@@ -765,11 +780,18 @@ function ns.RefreshSpellbook()
     currentList = {}
     local hide = ns.Overrides.hideSpells
     local counts = {}
+    local split = not JdruClassCodexDB.groupRanks and not weapons
     for _, s in ipairs(source) do
         if not hide[s[1][1]] then
             local role = RoleOf(s)
-            counts[role] = (counts[role] or 0) + 1
-            if weapons or not st.role or st.role == role then currentList[#currentList + 1] = s end
+            counts[role] = (counts[role] or 0) + 1 -- abilities, not ranks
+            if weapons or not st.role or st.role == role then
+                if split and #s[1] > 2 then
+                    for _, v in ipairs(RankViews(s)) do currentList[#currentList + 1] = v end
+                else
+                    currentList[#currentList + 1] = s
+                end
+            end
         end
     end
     for _, r in ipairs(roleBar.buttons) do

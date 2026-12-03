@@ -1,7 +1,10 @@
 # Changelog
 
-## 1.0.2
+## 1.1.0
+- The spellbook lists each spell rank as its own entry. To group the ranks under one entry again, untick the option.
+- A minimap button: click to open ClassCodex, right-click for options, drag to move it. You can hide it in the options.
 - The window title shows the version.
+- This version adds a file, so restart the game after updating. /reload isn't enough.
 
 ## 1.0.1
 - The spellbook and trainer use the game's own darker ink, with slightly bigger text under each spell.
