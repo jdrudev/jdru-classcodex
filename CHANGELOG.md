@@ -6,7 +6,6 @@
 - What can I train: hovering a grouped row such as "Ranks 2-4" lists each rank with its level and cost.
 - The options can't open in combat, so the minimap menu and /codex options now say so instead of failing.
 - /codex scale in the talent view no longer moves where the spellbook opens.
-- The minimap button starts a little further round, clear of the other Jdru buttons. A button you've moved stays put.
 - ClassCodex is listed under Jdru in the addon list.
 
 ## 1.2.0

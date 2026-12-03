@@ -9,7 +9,7 @@ JdruClassCodexDB: hideMinimap (Options), minimapAngle, minimapPinned.
 
 local _, ns = ...
 
-local DEFAULT_ANGLE = 165 -- degrees around the minimap, clear of the other Jdru buttons
+local DEFAULT_ANGLE = 225 -- degrees around the minimap: bottom-left, the usual spot for addon buttons
 
 local button
 
