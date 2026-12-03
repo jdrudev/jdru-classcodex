@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.2.1
+- The ClassCodex window gets out of the way when combat starts, and comes back when it ends.
 - The talent view opens in the middle of the screen. The spellbook keeps its own place, and moving the talent view no longer moves it.
 - A soft line under the spec icons again, and tidier spacing around the search box and the Spellbook and Talents buttons.
 - What can I train: hovering a grouped row such as "Ranks 2-4" lists each rank with its level and cost.

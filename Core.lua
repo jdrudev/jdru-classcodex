@@ -190,6 +190,52 @@ function ns.RegisterEvents(frame, ...)
     return n
 end
 
+-- Runs code that isn't ours (a callback). If it fails, the error goes to the error
+-- handler and this addon carries on. Returns true if it ran without error.
+-- (Reference copies: the new-wow-addon skill's template/Core.lua.)
+function ns.SafeCall(fn, ...)
+    if type(fn) ~= "function" then return false end
+    local ok, err = pcall(fn, ...)
+    if not ok then geterrorhandler()(err) end
+    return ok
+end
+
+-- Windows out of the way in combat: hidden when it starts, back when it ends.
+-- Only for plain frames: a secure one can't be shown or hidden in combat.
+local combatWatched, combatHidden = {}, {}
+ns.HidingForCombat = false -- true while windows are being hidden for combat: OnHide handlers check it
+
+-- Watch a window. onRestore(frame), optional, reopens it instead of frame:Show(), and
+-- may choose not to. A window opened during combat stays open.
+function ns.HideInCombat(frame, onRestore)
+    if combatWatched[frame] then return end
+    combatWatched[frame] = onRestore or true
+    frame:HookScript("OnShow", function(self) combatHidden[self] = nil end) -- opened again: not tucked away
+end
+
+local combatEvents = CreateFrame("Frame")
+ns.RegisterEvents(combatEvents, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED")
+combatEvents:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_DISABLED" then
+        ns.HidingForCombat = true
+        for f in pairs(combatWatched) do
+            if f:IsShown() then
+                pcall(f.Hide, f)
+                combatHidden[f] = true
+            end
+        end
+        ns.HidingForCombat = false
+        return
+    end
+    for f in pairs(combatHidden) do
+        combatHidden[f] = nil
+        local restore = combatWatched[f]
+        if not f:IsShown() then
+            if type(restore) == "function" then ns.SafeCall(restore, f) else f:Show() end
+        end
+    end
+end)
+
 -- Shift-click: put a spell link into the open chat box (or start one).
 function ns.LinkSpell(id)
     if not id then return false end
@@ -368,6 +414,7 @@ local function CreateMainFrame()
     end)
     f:Hide()
     tinsert(UISpecialFrames, "JdruClassCodexFrame") -- close with Escape
+    ns.HideInCombat(f) -- out of the way in a fight, back afterwards
 
     f.classTabs = {}
     for i, class in ipairs(ns.CLASSES) do
