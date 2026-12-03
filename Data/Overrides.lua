@@ -58,30 +58,37 @@ do
     if s then s.talent = 1238122 end
 end
 
--- Poisons: the rogue's poison-making spell
+-- Poisons: the rogue's poison-making spell. A class extra (tab.extra): its
+-- icon goes after Weapon skills, not with the specs.
 do
     local tab = Tab("ROGUE", "Poisons")
+    if tab then tab.extra = true end
     if tab and not Ability(tab, 2842) then
         table.insert(tab.spells, 1, { { 2842, 20 }, role = "utility" })
     end
 end
 
 -- General: spells class trainers teach that aren't in the spec skill lines the
--- generator reads. Classes and passive flags are from the client tables; the
--- levels are the trainers'.
+-- generator reads, and the base passives every class starts with (Dodge, and
+-- Block for shield users). Classes and passive flags are from the client
+-- tables; the levels are the trainers'.
 do
-    local PARRY, PLATE, MAIL = 3127, 750, 8737
+    local PARRY, PLATE, MAIL, DODGE, BLOCK = 3127, 750, 8737, 81, 107
     local function passive(id, level, role) return { { id, level }, role = role or "utility", passive = true } end
     local general = {
-        WARRIOR = { passive(PARRY, 6, "defensive"), passive(PLATE, 40) },
-        PALADIN = { passive(PARRY, 8, "defensive"), passive(PLATE, 40) },
+        WARRIOR = { passive(BLOCK, 1, "defensive"), passive(PARRY, 6, "defensive"), passive(PLATE, 40) },
+        PALADIN = { passive(BLOCK, 1, "defensive"), passive(PARRY, 8, "defensive"), passive(PLATE, 40) },
         HUNTER = { passive(PARRY, 8, "defensive"), passive(MAIL, 40) },
         ROGUE = { passive(PARRY, 12, "defensive"), { { 1804, 16 }, role = "utility" } }, -- Pick Lock
-        SHAMAN = { passive(MAIL, 40) },
+        SHAMAN = { passive(BLOCK, 1, "defensive"), passive(MAIL, 40) },
         MAGE = { { { 1296017, 6 }, role = "utility" } }, -- Comprehend Scroll
+        PRIEST = {},
+        WARLOCK = {},
+        DRUID = {},
     }
     for class, spells in pairs(general) do
-        if not Tab(class, "General") then
+        if ns.Abilities[class] and not Tab(class, "General") then
+            table.insert(spells, 1, passive(DODGE, 1, "defensive")) -- every class
             table.insert(ns.Abilities[class], 1, { name = "General", spells = spells })
         end
     end

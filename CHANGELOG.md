@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+- Specs and weapon skills are now icons along the top of the spellbook, and the role filters are tabs down the right edge.
+- The spec icons sit on the header like the game's own spellbook tabs, without the bright line underneath.
+- The General tab shows the class icon. All specs shows a thick tome and All roles a pile of gems.
+- Every class has a General tab now, with Dodge (and Block for shield users). Class extras such as Rogue poisons come after Weapon skills.
+- Button tooltips show "Jdru ClassCodex" under the title instead of at the bottom.
+- Search the spellbook: type in the box above the Spellbook and Talents buttons to find any of the class's spells by name. Picking a tab or pressing Escape clears it.
+- What can I train is tidier: five sections instead of ten. Ranks that need an earlier rank first are listed under Available now, and missing talents go under Later.
+- Later and Not sold by your class trainer show one row per spell, such as "Ranks 2-4, Level 38-58", with the total cost.
+- What can I train: the total at the top covers everything left to train, each section shows its own total, and every section heading is the same size. Coming soon says how many levels ahead it looks.
+- What can I train starts with its default sections open again.
+
 ## 1.1.0
 - The spellbook lists each spell rank as its own entry. To group the ranks under one entry again, untick the option.
 - A minimap button: click to open ClassCodex, right-click for options, drag to move it. You can hide it in the options.

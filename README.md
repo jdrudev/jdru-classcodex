@@ -27,9 +27,11 @@ If you have the old ClassCodex, turn it off first. Both use `/codex`.
   talent window, type `/codex`, or set a key under **Options > Keybindings > AddOns**.
 - **The minimap button:** drag it around the edge. Its right-click menu can pin it.
 - **Pick a class:** use the tabs on the left, then pick all specs, one spec or
-  weapon skills on the right.
-- **Filter by role:** use the icons at the top, such as interrupts, crowd control
-  or defensives. Click the icon again to show everything.
+  weapon skills from the icons at the top.
+- **Search:** type in the box above the Spellbook and Talents buttons to find the class's spells
+  by name. Pick a tab or press Escape to clear it.
+- **Filter by role:** use the tabs on the right, such as interrupts, crowd control
+  or defensives. Click the tab again to show everything.
 - **Look up a spell:** each rank has its own entry. Hover over it for its tooltip
   and the talents that change it. Shift-click to link it in chat. To group the
   ranks under one entry, untick the option (see Options); then tap Shift to step
@@ -41,10 +43,11 @@ If you have the old ClassCodex, turn it off first. Both use `/codex`.
 
 Click the **plus tab** on your spellbook for your own class's list:
 
-- available now and coming soon
-- weapon skills, and which city teaches them
-- missing requirements or talents, and what's not available yet
+- available now, including weapon skills and which city teaches them
+- coming soon, within two levels
+- later, one row per spell, including ranks that need a talent first
 - what your class trainer doesn't sell, such as books and quest rewards
+- what you already know
 
 Costs appear once you've visited your class trainer. The Honored price (10% off)
 is in the tooltip.

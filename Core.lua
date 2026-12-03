@@ -165,8 +165,8 @@ function ns.FontFile()
     return f or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 end
 
--- Every ClassCodex button tooltip (not spell tooltips) ends with this, so
--- players can tell which addon a button belongs to.
+-- Every ClassCodex button tooltip (not spell tooltips) has this under its
+-- title, so players can tell which addon a button belongs to.
 function ns.AddCredit(tooltip)
     (tooltip or GameTooltip):AddLine(ns.TITLE, 0.55, 0.55, 0.55)
 end
@@ -293,8 +293,8 @@ function ns.CreateBookmark(parent, side, onClick, name)
         GameTooltip:SetOwner(self, side == "LEFT" and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
         local c = self.labelColor or ns.GOLD
         GameTooltip:SetText(self.label or "", c[1], c[2], c[3])
-        if self.hint then GameTooltip:AddLine(self.hint, 1, 1, 1, true) end
         if self.label ~= ns.TITLE then ns.AddCredit() end
+        if self.hint then GameTooltip:AddLine(self.hint, 1, 1, 1, true) end
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", GameTooltip_Hide)
@@ -310,8 +310,8 @@ end
 --
 --        +-----------------------------------------+
 --        | title bar                               |
---        | role icons        [Spellbook][Talents]  |
--- class  +-----------------------------------------+  spec
+--        | spec icons        [Spellbook][Talents]  |
+-- class  +-----------------------------------------+  role
 -- tabs   | content: parchment page or talent trees |  tabs
 --        +-----------------------------------------+
 ---------------------------------------------------------------------------
@@ -546,7 +546,7 @@ BINDING_NAME_JDRUCLASSCODEX_TOGGLE = "Toggle " .. ns.TITLE
 
 -- JdruClassCodexDB (saved per account) holds:
 --   pos, scale       window position and size          lastClass       class last viewed
---   hideTrain        What can I train hidden in Options   trainFolds      its folded sections
+--   hideTrain        What can I train hidden in Options   trainFolds2     its folded sections
 --   groupRanks       one spellbook entry per spell, not per rank   hideMinimap, minimapAngle, minimapPinned
 --   prices, quoted, scans, priceBuild   training costs (TrainUI.lua)
 local ev = CreateFrame("Frame")

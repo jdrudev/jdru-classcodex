@@ -166,20 +166,25 @@ end
 ---------------------------------------------------------------------------
 -- Sorting every rank into a section
 ---------------------------------------------------------------------------
--- Most useful first. The first three start open, the rest folded.
-local SECTIONS = {
-    { key = "now",     label = "Available now",                  color = { 0.13, 0.42, 0.12 }, open = true },
-    { key = "soon",    label = "Coming soon",                    color = { 0.12, 0.28, 0.55 }, open = true },
-    { key = "wlearn",  label = "Weapon skills to learn",         color = { 0.6, 0.27, 0.06 }, open = true },
-    { key = "missing", label = "Missing requirements",           color = { 0.65, 0.42, 0.02 } },
-    { key = "talent",  label = "Missing talents",                color = { 0.42, 0.16, 0.45 } },
-    { key = "later",   label = "Not yet available",              color = { 0.58, 0.13, 0.08 } },
-    { key = "wlater",  label = "Weapon skills for later",        color = { 0.6, 0.27, 0.06 } },
-    { key = "other",   label = "Not sold by your class trainer", color = { 0.45, 0.33, 0.16 } },
-    { key = "known",   label = "Already known",                  color = { 0.5, 0.4, 0.28 } },
-    { key = "wknown",  label = "Weapon skills known",            color = { 0.5, 0.4, 0.28 } },
-}
 local SOON = 2 -- levels ahead that count as "coming soon"
+
+-- Most useful first. The first two start open, the rest folded.
+local SECTIONS = {
+    { key = "now",   label = "Available now",                  color = { 0.13, 0.42, 0.12 }, open = true },
+    { key = "soon",  label = "Coming soon (next " .. SOON .. " levels)", color = { 0.12, 0.28, 0.55 }, open = true },
+    { key = "later", label = "Later",                          color = { 0.58, 0.13, 0.08 } },
+    { key = "other", label = "Not sold by your class trainer", color = { 0.45, 0.33, 0.16 } },
+    { key = "known", label = "Already known",                  color = { 0.5, 0.4, 0.28 } },
+}
+local GROUPED = { later = true, other = true } -- one row per spell, not per rank
+
+-- "needs the Mana Tide Totem talent", or "needs the talent" when the talent
+-- has the spell's own name
+local function TalentNeed(s)
+    local t = ns.GetSpellName(s.talent)
+    if t and t ~= ns.AbilityName(s) then return "needs the " .. t .. " talent" end
+    return "needs the talent"
+end
 
 -- Has a trainer that teaches the whole class been read, in this build? (Starter
 -- zone trainers only have low ranks.) Then a rank with no price isn't sold by
@@ -193,21 +198,34 @@ local function RaceOK(s, race)
 end
 
 -- Returns section key -> list of { s = ability, rank, n = number of ranks,
--- id = that rank's spell ID, level }.
---   now      the next rank after the highest you know, and your level allows it
---   missing  a later rank your level allows, but the one before isn't trained
---   talent   ranks 2+ of a talent spell whose talent you haven't taken
---   soon / later  your level is too low (within SOON levels / further off)
---   known    one row per ability: the highest rank you know
---   other    not sold by class trainers: books, quests, portal trainers
---   wlearn / wlater / wknown  the class's weapon skills: learnable now, at a
---            higher level, known
+-- id = that rank's spell ID, level, need = why you can't train it yet }. A row
+-- in a GROUPED section covers ranks rank..last (levels level..lastLevel), with
+-- every rank's spell ID in ids.
+--   now    the next rank after the highest you know, and your level allows it;
+--          also later ranks your level allows ("needs Rank 2 first"), and
+--          weapon skills you can learn
+--   soon   your level is too low, by up to SOON levels
+--   later  further off, ranks 2+ of a talent spell whose talent you haven't
+--          taken, and weapon skills for a higher level
+--   other  not sold by class trainers: books, quests, portal trainers
+--   known  one row per ability: the highest rank you know; weapon skills known
 local function BuildTrainSections(spells)
     local plevel = UnitLevel("player") or 1
     local race = select(3, UnitRace("player"))
     local fullyRead = FullyRead()
-    local by = {}
-    for _, sec in ipairs(SECTIONS) do by[sec.key] = {} end
+    local by, groups = {}, {}
+    for _, sec in ipairs(SECTIONS) do by[sec.key], groups[sec.key] = {}, {} end
+    local function add(key, s, r, n, id, level, need)
+        local g = GROUPED[key] and groups[key][s]
+        if g then
+            g.last, g.lastLevel = r, level
+            g.ids[#g.ids + 1] = id
+            return
+        end
+        local it = { s = s, rank = r, n = n, id = id, level = level, need = need, ids = { id } }
+        if GROUPED[key] then groups[key][s] = it end
+        table.insert(by[key], it)
+    end
     for _, s in ipairs(spells) do
         if RaceOK(s, race) then
             local ranks = s[1] -- { id1, level1, id2, level2, ... }
@@ -217,26 +235,38 @@ local function BuildTrainSections(spells)
                 if ns.Knows(ranks[r * 2 - 1]) then highest = r; break end
             end
             if highest > 0 then
-                table.insert(by.known, { s = s, rank = highest, n = n, id = ranks[highest * 2 - 1], level = ranks[highest * 2] })
+                add("known", s, highest, n, ranks[highest * 2 - 1], ranks[highest * 2])
             end
             for r = highest + 1, n do
                 local id, level = ranks[r * 2 - 1], ranks[r * 2]
-                local key
+                local key, need
                 if s.talent and highest == 0 then
-                    key = r > 1 and "talent" or nil -- rank 1 is the talent itself, not trainable
+                    -- rank 1 is the talent itself, not trainable
+                    if r > 1 then key, need = "later", TalentNeed(s) end
                 elseif fullyRead and not TrainCost(id) then
                     key = "other"
                 elseif level <= plevel then
-                    key = (r == highest + 1) and "now" or "missing"
+                    key = "now"
+                    if r > highest + 1 then need = string.format("needs Rank %d first", r - 1) end
                 elseif level <= plevel + SOON then
                     key = "soon"
                 else
                     key = "later"
                 end
-                if key then table.insert(by[key], { s = s, rank = r, n = n, id = id, level = level }) end
+                if key then add(key, s, r, n, id, level, need) end
             end
         end
     end
+    -- the class's weapon skills (WeaponUI.lua), after the spells in each section
+    local weapons = {}
+    for _, s in ipairs(ns.WeaponList(ns.PlayerClass())) do
+        local id = s.weapon.spell
+        local level = s[1][2]
+        local key = ns.Knows(id) and "known" or level <= plevel and "now" or "later"
+        weapons[key] = weapons[key] or {}
+        table.insert(weapons[key], { s = s, rank = 1, n = 1, id = id, level = level, ids = { id } })
+    end
+
     local function byLevel(a, b)
         if a.level ~= b.level then return a.level < b.level end
         local x, y = ns.AbilityName(a.s), ns.AbilityName(b.s)
@@ -244,14 +274,13 @@ local function BuildTrainSections(spells)
         return a.rank < b.rank
     end
     local function byName(a, b) return ns.AbilityName(a.s) < ns.AbilityName(b.s) end
-    for key, items in pairs(by) do table.sort(items, key == "known" and byName or byLevel) end
-
-    -- the class's weapon skills, split by whether you know them (WeaponUI.lua)
-    for _, s in ipairs(ns.WeaponList(ns.PlayerClass())) do
-        local id = s.weapon.spell
-        local level = s[1][2]
-        local key = ns.Knows(id) and "wknown" or level <= plevel and "wlearn" or "wlater"
-        table.insert(by[key], { s = s, rank = 1, n = 1, id = id, level = level })
+    for key, items in pairs(by) do
+        local sort = key == "known" and byName or byLevel
+        table.sort(items, sort)
+        if weapons[key] then
+            table.sort(weapons[key], sort)
+            for _, it in ipairs(weapons[key]) do items[#items + 1] = it end
+        end
     end
     return by
 end
@@ -261,20 +290,21 @@ end
 -- each a section header or a two-line spell row (name over rank, level, cost).
 ---------------------------------------------------------------------------
 local LIST_W = 440
-local ROW_H, HEAD_OPEN, HEAD_FOLDED = 38, 36, 26
+local ROW_H, HEAD_H, HEAD_SIZE = 38, 30, 15 -- headers look the same open or folded
 local GAP_OPEN, GAP_FOLDED = 14, 2 -- below a section
-local NAME_X, NAME_W, LEVEL_X, LEVEL_W = 56, 230, 290, 56
+local NAME_X, NAME_W, LEVEL_X, LEVEL_W = 56, 230, 290, 70
 local INK = { 0.149, 0.075, 0.024 } -- the native book's
 local INK_SUB = INK
 local INK_FADED = { 0.5, 0.4, 0.28 } -- what you already know
-local HAS_TOTAL = { now = true, soon = true, missing = true, talent = true, later = true }
+local HAS_TOTAL = { now = true, soon = true, later = true }
 
 local pane, page, list
 local rows = {}
 
--- The player's choice if they've folded or opened it, else the section's default
+-- The player's choice if they've folded or opened it, else the section's default.
+-- (trainFolds2: the sections changed in 1.2.0, so older choices are dropped.)
 local function Folded(sec)
-    local choice = Saved("trainFolds")[sec.key]
+    local choice = Saved("trainFolds2")[sec.key]
     if choice ~= nil then return choice end
     return not sec.open
 end
@@ -286,7 +316,7 @@ local function RowEnter(self)
     self.spell, self.rank, self.class = it.s, it.rank, ns.PlayerClass()
     local costs = not it.s.weapon and self.sec.key ~= "known"
     self.train = costs and { level = it.level, other = self.sec.key == "other",
-        now = self.sec.key == "now" or self.sec.key == "missing" } or nil
+        now = self.sec.key == "now" } or nil
     ns.ShowSpellTooltip(self)
 end
 
@@ -347,7 +377,7 @@ local function CreateRow(i)
     r.itemParts = { r.stripe, r.look, r.name, r.sub, r.level, r.cost }
     r:SetScript("OnClick", function(self)
         if self.sec and not self.item then -- header: fold or unfold
-            Saved("trainFolds")[self.sec.key] = not Folded(self.sec)
+            Saved("trainFolds2")[self.sec.key] = not Folded(self.sec)
             ns.RefreshTrain()
         elseif self.item and ns.IsLinkClick() then
             ns.LinkSpell(self.item.id)
@@ -364,12 +394,17 @@ local function SetKind(r, header)
     for _, part in ipairs(r.itemParts) do part:SetShown(not header) end
 end
 
--- The cost of a list of rows, and how many of them have no known cost
+-- The cost of a list of rows (every rank of a grouped row), and how many ranks
+-- have no known cost. Weapon skills aren't counted.
 local function CostOf(items)
     local total, unknown = 0, 0
     for _, it in ipairs(items) do
-        local c = not it.s.weapon and TrainCost(it.id)
-        if c then total = total + c else unknown = unknown + 1 end
+        if not it.s.weapon then
+            for _, id in ipairs(it.ids) do
+                local c = TrainCost(id)
+                if c then total = total + c else unknown = unknown + 1 end
+            end
+        end
     end
     return total, unknown
 end
@@ -378,13 +413,13 @@ end
 local function SetHeader(r, sec, items, folded)
     r.item, r.sec = nil, sec
     SetKind(r, true)
-    local height = folded and HEAD_FOLDED or HEAD_OPEN
+    local height = HEAD_H
     r:SetHeight(height)
     r.rule:SetShown(not folded)
     r.bar:SetColorTexture(sec.color[1], sec.color[2], sec.color[3], 1)
     r.mark:SetText(folded and "+" or "\226\128\147") -- en dash (UTF-8)
     r.mark:SetTextColor(unpack(sec.color))
-    r.title:SetFont(ns.FontFile(), folded and 14 or 17, "")
+    r.title:SetFont(ns.FontFile(), HEAD_SIZE, "")
     r.title:SetText(sec.label)
     local text = tostring(#items)
     local total, unknown = CostOf(items)
@@ -395,20 +430,7 @@ local function SetHeader(r, sec, items, folded)
     return height
 end
 
--- Fills a row with a quiet note and returns its height
-local function SetNote(r, text)
-    r.item, r.sec = nil, nil
-    SetKind(r, false)
-    for _, part in ipairs(r.itemParts) do part:Hide() end
-    r:SetHeight(HEAD_FOLDED)
-    r.sub:Show()
-    r.sub:SetWidth(LIST_W - NAME_X)
-    r.sub:SetText(text)
-    r.sub:SetTextColor(unpack(INK_FADED))
-    return HEAD_FOLDED
-end
-
-local SHOW_LEVEL = { talent = true, soon = true, later = true, other = true }
+local SHOW_LEVEL = { soon = true, later = true, other = true }
 
 -- Fills a spell row and returns its height. n: its place in the section
 local function SetItem(r, sec, it, n)
@@ -419,39 +441,51 @@ local function SetItem(r, sec, it, n)
     local s, weapon = it.s, it.s.weapon
     local passive = not weapon and ns.IsPassive(s) or false
     r.look.icon:SetTexture(ns.GetSpellIcon(it.id))
-    r.look.icon:SetDesaturated(sec.key == "later" or sec.key == "talent" or sec.key == "other")
+    r.look.icon:SetDesaturated(sec.key == "later" or sec.key == "other")
     r.look:SetLook(passive, s.talent ~= nil and not passive)
 
     local sub, level, cost
     if weapon then
-        sub = sec.key ~= "wknown" and ns.WeaponWhere(weapon, ns.PlayerClass()) or ""
-        level = sec.key == "wlater"
+        sub = sec.key ~= "known" and ns.WeaponWhere(weapon, ns.PlayerClass()) or ""
+        level = sec.key == "later"
     else
-        sub = it.n > 1 and ("Rank " .. it.rank) or s.note or (passive and "Passive") or ""
+        if it.last then
+            sub = string.format("Ranks %d-%d", it.rank, it.last)
+        else
+            sub = it.n > 1 and ("Rank " .. it.rank) or s.note or (passive and "Passive") or ""
+        end
+        if it.need then sub = (sub ~= "" and sub .. ", " or "") .. it.need end
         level = SHOW_LEVEL[sec.key]
-        cost = sec.key ~= "known" and TrainCost(it.id) or nil
+        if sec.key ~= "known" then
+            local total = CostOf({ it })
+            cost = total > 0 and total or nil
+        end
     end
     local width = weapon and not level and (LIST_W - NAME_X - 4) or NAME_W
     r.name:ClearAllPoints()
     if sub == "" then r.name:SetPoint("LEFT", NAME_X, 0) else r.name:SetPoint("TOPLEFT", NAME_X, -5) end
     r.name:SetWidth(width)
     r.sub:SetWidth(width)
-    local known = sec.key == "known" or sec.key == "wknown"
+    local known = sec.key == "known"
     r.name:SetTextColor(unpack(known and INK_FADED or INK))
     r.sub:SetTextColor(unpack(known and INK_FADED or INK_SUB))
     r.name:SetText(ns.AbilityName(s))
     r.sub:SetText(sub)
-    r.level:SetText(level and ("Level " .. it.level) or "")
+    r.level:SetText(not level and "" or it.last and string.format("Level %d-%d", it.level, it.lastLevel)
+        or ("Level " .. it.level))
     r.cost:SetText(cost and ns.FormatMoney(cost) or "")
     return ROW_H
 end
 
+-- The top line: the cost of everything left to buy from your class trainer
 local function Summary(by)
-    local a, b = CostOf(by.now)
-    local c, d = CostOf(by.missing)
-    local total, unknown = a + c, b + d
+    local total, unknown = 0, 0
+    for _, key in ipairs({ "now", "soon", "later" }) do
+        local t, u = CostOf(by[key])
+        total, unknown = total + t, unknown + u
+    end
     local who = string.format("Level %d %s", UnitLevel("player") or 1, ns.CLASS_NAMES[ns.PlayerClass()] or "")
-    if #by.now + #by.missing == 0 then return who .. ": nothing to train right now" end
+    if total + unknown == 0 then return who .. ": nothing left to train" end
     if total == 0 then return who .. ": visit your class trainer to see costs" end
     return who .. ", total: " .. (unknown > 0 and "at least " or "") .. ns.FormatMoney(total)
 end
@@ -478,8 +512,6 @@ function ns.RefreshTrain()
                 for n, it in ipairs(items) do y = y + SetItem(place(), sec, it, n) end
             end
             y = y + (folded and GAP_FOLDED or GAP_OPEN)
-        elseif sec.key == "wlearn" and #by.wlater == 0 and #by.wknown > 0 then
-            y = y + SetNote(place(), "All weapon skills learned") + GAP_FOLDED
         end
     end
     for j = i + 1, #rows do rows[j]:Hide() end
@@ -510,6 +542,9 @@ local function CreatePane(root)
 
     page = ns.CreatePage(pane)
     page.header:SetText("What can I train")
+    -- the total lines up with the section totals, clear of the page's edge
+    page.summary:ClearAllPoints()
+    page.summary:SetPoint("TOPRIGHT", page, "TOPLEFT", 50 + LIST_W - 4, -94)
 
     local back = CreateFrame("Button", nil, page.fg, "UIPanelButtonTemplate")
     back:SetSize(90, 22)
@@ -551,8 +586,8 @@ ns.RegisterEvents(ev, "PLAYER_LOGIN", "TRAINER_SHOW", "TRAINER_CLOSED", "SPELLS_
     "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_LEVEL_UP")
 ev:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
-        -- left by earlier 0.0.0 test builds
-        for _, key in ipairs({ "costs", "trainCollapsed", "p", "a", "b", "g", "w" }) do JdruClassCodexDB[key] = nil end
+        -- left by earlier builds: 0.0.0 tests, and the section folds before 1.2.0
+        for _, key in ipairs({ "costs", "trainCollapsed", "p", "a", "b", "g", "w", "trainFolds" }) do JdruClassCodexDB[key] = nil end
     elseif event == "TRAINER_SHOW" then
         trainerOpen = true
         C_Timer.After(0.2, function() pcall(ScanTrainer, 1) end)
