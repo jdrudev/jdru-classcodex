@@ -609,8 +609,9 @@ local function CreateSearch()
     box:SetHeight(20)
     box:SetFrameLevel(ns.frame:GetFrameLevel() + 20) -- level with the buttons
     -- the template's magnifier sits inside its left edge
-    box:SetPoint("BOTTOMLEFT", ns.frame.spellsBtn, "TOPLEFT", 6, 3)
-    box:SetPoint("BOTTOMRIGHT", ns.frame.talentsBtn, "TOPRIGHT", 0, 3)
+    -- centred with the buttons in the header: 4px above the box, between, and below
+    box:SetPoint("BOTTOMLEFT", ns.frame.spellsBtn, "TOPLEFT", 6, 4)
+    box:SetPoint("BOTTOMRIGHT", ns.frame.talentsBtn, "TOPRIGHT", -2, 4) -- its border art reaches past the frame
     box:SetAutoFocus(false)
     box:SetMaxLetters(40)
     box:HookScript("OnTextChanged", function()
@@ -642,7 +643,7 @@ local function CreateSpecBar()
     local FRAME_W, FRAME_H = SIZE * 43 / 36, SIZE * 38 / 35
     specBar = CreateFrame("Frame", nil, ns.frame)
     specBar:SetSize(MAX_SPEC_ICONS * STEP - (STEP - SIZE), SIZE)
-    specBar:SetPoint("BOTTOMLEFT", ns.frame.content, "TOPLEFT", 73, 0) -- clear of the portrait
+    specBar:SetPoint("BOTTOMLEFT", ns.frame.content, "TOPLEFT", 73, 3) -- clear of the portrait, and of the page's lip
     specBar:SetFrameLevel(ns.frame:GetFrameLevel() + 20) -- above the page art
     specBar.buttons = {}
     local function Art(b, atlas, y)
@@ -667,6 +668,13 @@ local function CreateSpecBar()
         end
         b.plain, b.lit, b.glow = Art(b, "spellbook-Tab-Frame-C60", 1), Art(b, "spellbook-Tab-Frame-Glow-C60", 1), Art(b, "spellbook-Tab-Frame-glow-gradient-C60", 0)
         local setBorder = not (b.plain and b.lit) and ns.AddBorder(b, b.icon, 2) or nil
+        -- The frame art is open at the bottom; native tabs close it with a thin
+        -- blue-grey line. Ours is half as strong, so it doesn't look harsh.
+        b.line = b:CreateTexture(nil, "OVERLAY", nil, 1)
+        b.line:SetPoint("BOTTOMLEFT", 3, 0)
+        b.line:SetPoint("BOTTOMRIGHT", -3, 0)
+        b.line:SetHeight(1)
+        b.line:SetColorTexture(0.33, 0.41, 0.44, 0.5)
         function b:SetSelected(on)
             if setBorder then
                 setBorder(on and ns.GOLD or ns.BRONZE)
@@ -675,6 +683,7 @@ local function CreateSpecBar()
                 self.lit:SetShown(on)
                 if self.glow then self.glow:SetShown(on) end
             end
+            self.line:SetShown(not on) -- the selected one has the gold frame
         end
         b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
         b:SetScript("OnClick", function(self) SelectTab(self.tab) end)

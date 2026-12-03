@@ -216,8 +216,9 @@ function ns.PlayerClass() return select(2, UnitClass("player")) end
 
 -- Does the player know this spell (any rank ID)?
 function ns.Knows(id)
-    if C_SpellBook and C_SpellBook.IsSpellKnownOrInSpellBook then
-        return C_SpellBook.IsSpellKnownOrInSpellBook(id, Enum.SpellBookSpellBank.Player, false) -- false: not overrides
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+    if bank and C_SpellBook and C_SpellBook.IsSpellKnownOrInSpellBook then
+        return C_SpellBook.IsSpellKnownOrInSpellBook(id, bank, false) -- false: not overrides
     end
     return IsPlayerSpell ~= nil and IsPlayerSpell(id) -- old name, only there with a game setting on
 end
@@ -318,7 +319,7 @@ end
 -- The native spellbook's and talent window's own sizes
 local SIZES = { spells = { 577, 720 }, talents = { 1218, 708 } }
 local PAD, TOP, BOTTOM = 5, 74, 8  -- content insets: sides, title bar + header row, bottom
-ns.HEADER_Y = -57                  -- centre of the header row
+ns.HEADER_Y = -60                  -- centre of the Spellbook/Talents buttons, under the search box
 ns.TAB_Y, ns.TAB_STEP = -110, 50   -- centre of the first bookmark, and the step between them
 local TAB_REACH = 40               -- how far bookmarks stick out, kept on screen
 local MODE_W, MODE_H = 86, 22      -- Spellbook/Talents buttons
@@ -358,9 +359,10 @@ local function CreateMainFrame()
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
-        -- saved by the top-left corner, so the wider talent view grows to the right
+        -- Saved by the top-left corner. Only the spellbook's place is kept: the
+        -- talent view always opens in the middle.
         local left, top = self:GetLeft(), self:GetTop()
-        if left and top then JdruClassCodexDB.pos = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+        if left and top and ns.state.mode ~= "talents" then JdruClassCodexDB.pos = { "TOPLEFT", "BOTTOMLEFT", left, top } end
         self:ClearAllPoints()
         self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left or 0, top or 0)
     end)
@@ -451,7 +453,10 @@ function ns.SetScale(v)
             left, top = left * old / v, top * old / v
             frame:ClearAllPoints()
             frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-            if JdruClassCodexDB.pos then JdruClassCodexDB.pos = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+            -- only the spellbook's place is saved (see OnDragStop)
+            if JdruClassCodexDB.pos and ns.state.mode ~= "talents" then
+                JdruClassCodexDB.pos = { "TOPLEFT", "BOTTOMLEFT", left, top }
+            end
         end
     end
     return true
@@ -469,11 +474,23 @@ function ns.Show(class, mode)
     local st = ns.state
     if class and class ~= st.class then st.tab = 1 end
     st.class = class or st.class or JdruClassCodexDB.lastClass or "ROGUE"
+    local newMode = (mode or st.mode) ~= st.mode
     st.mode = mode or st.mode
     JdruClassCodexDB.lastClass = st.class
 
     frame:SetSize(unpack(SIZES[st.mode] or SIZES.spells))
-    if not frame:IsShown() then MatchScale(frame); PlaceWindow(frame) end
+    local opening = not frame:IsShown()
+    if opening then MatchScale(frame) end
+    if opening or newMode then
+        -- The wide talent view opens in the middle of the screen; it can still be
+        -- dragged. The spellbook goes back to where it was.
+        if st.mode == "talents" then
+            frame:ClearAllPoints()
+            frame:SetPoint("CENTER")
+        else
+            PlaceWindow(frame)
+        end
+    end
     for c, b in pairs(frame.classTabs) do b:SetSelected(c == st.class) end
     if frame.SetTitle then frame:SetTitle(ns.TITLE .. ": " .. ns.CLASS_NAMES[st.class] .. ns.VERSION_TEXT) end
     frame.spellsBtn:SetEnabled(st.mode ~= "spells")

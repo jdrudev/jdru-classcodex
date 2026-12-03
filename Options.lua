@@ -174,6 +174,10 @@ end
 
 function ns.OpenOptions()
     if not category then return end
+    if InCombatLockdown() then -- opening the panel is restricted in combat
+        print(ns.CHAT_PREFIX .. "the options can't open in combat.")
+        return
+    end
     if Settings and Settings.OpenToCategory and category.GetID then
         Settings.OpenToCategory(category:GetID())
     elseif InterfaceOptionsFrame_OpenToCategory then

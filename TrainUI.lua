@@ -141,11 +141,23 @@ local function ScanTrainer(try)
     ns.RefreshTrain()
 end
 
--- Tooltip lines for a rank you can (or will be able to) train
+-- A grouped row's ranks ("Ranks 2-4"), each with its level and, when known, its cost
+local function AddGroupLines(group)
+    GameTooltip:AddLine(" ")
+    for i, id in ipairs(group.ids) do
+        local cost = TrainCost(id)
+        GameTooltip:AddDoubleLine(string.format("Rank %d, level %d", group.ranks[i], group.levels[i]),
+            cost and ns.FormatMoney(cost) or "", 1, 0.82, 0, 1, 1, 1)
+    end
+end
+
+-- Tooltip lines for a rank you can (or will be able to) train. train.group: the
+-- grouped row it came from, if any.
 function ns.AddTrainCostLines(train, id)
     GameTooltip:AddLine(" ")
     if train.other then
         GameTooltip:AddLine("Not sold by your class trainer: from a book, a quest or another trainer", 0.85, 0.75, 0.6, true)
+        if train.group then AddGroupLines(train.group) end
         return
     elseif train.now then
         GameTooltip:AddLine("You can train this now", 0.25, 1, 0.25)
@@ -161,6 +173,7 @@ function ns.AddTrainCostLines(train, id)
     else
         GameTooltip:AddLine("Visit your class trainer to see costs here", 0.5, 0.5, 0.5)
     end
+    if train.group then AddGroupLines(train.group) end
 end
 
 ---------------------------------------------------------------------------
@@ -200,7 +213,7 @@ end
 -- Returns section key -> list of { s = ability, rank, n = number of ranks,
 -- id = that rank's spell ID, level, need = why you can't train it yet }. A row
 -- in a GROUPED section covers ranks rank..last (levels level..lastLevel), with
--- every rank's spell ID in ids.
+-- every rank's spell ID, number and level in ids, ranks and levels.
 --   now    the next rank after the highest you know, and your level allows it;
 --          also later ranks your level allows ("needs Rank 2 first"), and
 --          weapon skills you can learn
@@ -220,9 +233,11 @@ local function BuildTrainSections(spells)
         if g then
             g.last, g.lastLevel = r, level
             g.ids[#g.ids + 1] = id
+            g.ranks[#g.ranks + 1], g.levels[#g.levels + 1] = r, level
             return
         end
-        local it = { s = s, rank = r, n = n, id = id, level = level, need = need, ids = { id } }
+        local it = { s = s, rank = r, n = n, id = id, level = level, need = need, ids = { id },
+            ranks = { r }, levels = { level } }
         if GROUPED[key] then groups[key][s] = it end
         table.insert(by[key], it)
     end
@@ -317,6 +332,7 @@ local function RowEnter(self)
     local costs = not it.s.weapon and self.sec.key ~= "known"
     self.train = costs and { level = it.level, other = self.sec.key == "other",
         now = self.sec.key == "now" } or nil
+    if self.train and it.last then self.train.group = it end -- "Ranks 2-4": list each rank
     ns.ShowSpellTooltip(self)
 end
 
