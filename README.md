@@ -76,6 +76,7 @@ hide the minimap button.
 - Spell lists and talent trees are part of the addon, so they need an update after
   a patch.
 - Talent text and the interface are English only.
+- Something not working? Tick **Report all errors** at the bottom of the options page, and have BugSack on (or type `/console scriptErrors 1`). Every error the addon catches then shows, ready to copy into a report.
 
 ## Links
 

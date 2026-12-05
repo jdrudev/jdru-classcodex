@@ -603,7 +603,7 @@ end
 -- the native book's, it lists the spells of every tab of the class whose name
 -- contains the text. It belongs to the book, so it hides with it.
 local function CreateSearch()
-    local ok, box = pcall(CreateFrame, "EditBox", "JdruClassCodexSearch", book, "SearchBoxTemplate")
+    local ok, box = ns.Try(CreateFrame, "EditBox", "JdruClassCodexSearch", book, "SearchBoxTemplate")
     if not ok then box = CreateFrame("EditBox", "JdruClassCodexSearch", book, "InputBoxTemplate") end
     searchBox = box
     box:SetHeight(20)

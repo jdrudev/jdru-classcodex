@@ -1,7 +1,7 @@
 --[[ ClassCodex: Integration.lua
 Two bookmark tabs on the native spellbook, below Clique's: ClassCodex, and What can
-I train. Plain buttons, wrapped in pcall, so a Blizzard change can only remove the
-tabs. PlayerSpellsFrame loads on demand.
+I train. Plain buttons, added through ns.SafeCall, so a Blizzard change can only
+remove the tabs, and the error is reported. PlayerSpellsFrame loads on demand.
 ]]
 
 local _, ns = ...
@@ -73,9 +73,8 @@ end
 
 local function TryAttach()
     if codexTab or not PlayerSpellsFrame then return end
-    local ok, err = pcall(Attach)
-    if not ok then
-        print(ns.CHAT_PREFIX .. "couldn't add the spellbook tabs (" .. tostring(err) .. "). Use /codex instead.")
+    if not ns.SafeCall(Attach) then
+        print(ns.CHAT_PREFIX .. "couldn't add the spellbook tabs. Use /codex instead.")
     end
 end
 

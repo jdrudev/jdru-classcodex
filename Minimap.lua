@@ -102,6 +102,5 @@ local ev = CreateFrame("Frame")
 ns.RegisterEvents(ev, "PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
-    local ok, err = pcall(ns.UpdateMinimap)
-    if not ok then print(ns.CHAT_PREFIX .. "couldn't add the minimap button: " .. tostring(err)) end
+    if not ns.SafeCall(ns.UpdateMinimap) then print(ns.CHAT_PREFIX .. "couldn't add the minimap button.") end
 end)

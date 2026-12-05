@@ -163,6 +163,7 @@ end
 
 local function Register()
     local panel = Build()
+    ns.OptionsErrors(panel)
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
         category = Settings.RegisterCanvasLayoutCategory(panel, ns.TITLE)
         Settings.RegisterAddOnCategory(category)
@@ -190,6 +191,5 @@ local ev = CreateFrame("Frame")
 ns.RegisterEvents(ev, "PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
-    local ok, err = pcall(Register)
-    if not ok then print(ns.CHAT_PREFIX .. "couldn't add the options page: " .. tostring(err)) end
+    if not ns.SafeCall(Register) then print(ns.CHAT_PREFIX .. "couldn't add the options page.") end
 end)

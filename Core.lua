@@ -5,6 +5,76 @@ Files load in .toc order and share one private table, ns.
 
 local addonName, ns = ...
 
+---------------------------------------------------------------------------
+-- Errors (ETHOS 7), copied from jdru-template/template/Shared.lua until this addon
+-- moves to Shared.lua. Nothing is caught silently while "Report all errors" is
+-- ticked on the options page: every error ns.Try catches then goes to the error
+-- display (or BugSack) with its stack. Never use a bare pcall.
+---------------------------------------------------------------------------
+-- The saved table, found by name so this works before and without ns.db. A -dev copy
+-- saves under the same name as the release.
+local SAVED = (addonName:gsub("%-dev$", "")) .. "DB"
+
+function ns.ReportingErrors()
+    local saved = _G[SAVED]
+    return type(saved) == "table" and saved.reportErrors == true
+end
+
+function ns.SetReportingErrors(on)
+    if type(_G[SAVED]) ~= "table" then _G[SAVED] = {} end
+    _G[SAVED].reportErrors = on and true or nil
+end
+
+-- Runs inside the error, so the error handler sees the whole stack
+local function Report(err)
+    geterrorhandler()(err)
+    return err
+end
+
+-- Whether xpcall passes arguments on (retail's does); if not, they're wrapped
+local XPCALL_ARGS = select(2, xpcall(function(v) return v end, Report, true)) == true
+
+local function Guarded(fn, ...)
+    if XPCALL_ARGS then return xpcall(fn, Report, ...) end
+    local n, args = select("#", ...), { ... }
+    return xpcall(function() return fn(unpack(args, 1, n)) end, Report)
+end
+
+-- pcall, for a call that may fail (a secret value, a missing function, a blocked
+-- action): returns true and its results, or false and the error. With reporting on,
+-- the error is reported too. With it off it's a plain pcall, cheap in busy code.
+function ns.Try(fn, ...)
+    if not ns.ReportingErrors() then return pcall(fn, ...) end
+    return Guarded(fn, ...)
+end
+
+-- Runs code whose failure must always be seen: another addon's (a callback), or a
+-- step of ours that something else mustn't wait on. If it fails, the error and its
+-- stack go to the error handler, ticked or not, and this addon carries on. Returns
+-- true if it ran without error.
+function ns.SafeCall(fn, ...)
+    if type(fn) ~= "function" then return false end
+    return (Guarded(fn, ...))
+end
+
+-- The "Report all errors" tick box, at the bottom of the options page
+function ns.OptionsErrors(f)
+    local b = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    b:SetPoint("BOTTOMLEFT", 16, 36)
+    local label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("LEFT", b, "RIGHT", 6, 0)
+    label:SetText("Report all errors")
+    b:SetHitRectInsets(0, -label:GetStringWidth() - 6, 0, 0)
+    local note = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
+    note:SetPoint("RIGHT", f, "RIGHT", -24, 0)
+    note:SetJustifyH("LEFT")
+    note:SetText("For finding bugs. Shows every error this addon catches, even harmless ones, in BugSack or with /console scriptErrors 1.")
+    b:SetScript("OnShow", function(self) self:SetChecked(ns.ReportingErrors()) end)
+    b:SetScript("OnClick", function(self) ns.SetReportingErrors(self:GetChecked()) end)
+    return b
+end
+
 ns.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
 -- ChrClasses IDs. The client's class masks use bit (ID - 1); 6 and 10 are
@@ -183,21 +253,11 @@ function ns.RegisterEvents(frame, ...)
         local e = select(i, ...)
         if valid then
             if valid(e) then frame:RegisterEvent(e); n = n + 1 end
-        elseif pcall(frame.RegisterEvent, frame, e) then
+        elseif ns.Try(frame.RegisterEvent, frame, e) then
             n = n + 1
         end
     end
     return n
-end
-
--- Runs code that isn't ours (a callback). If it fails, the error goes to the error
--- handler and this addon carries on. Returns true if it ran without error.
--- (Reference copies: the new-wow-addon skill's template/Core.lua.)
-function ns.SafeCall(fn, ...)
-    if type(fn) ~= "function" then return false end
-    local ok, err = pcall(fn, ...)
-    if not ok then geterrorhandler()(err) end
-    return ok
 end
 
 -- Windows out of the way in combat: hidden when it starts, back when it ends.
@@ -220,7 +280,7 @@ combatEvents:SetScript("OnEvent", function(_, event)
         ns.HidingForCombat = true
         for f in pairs(combatWatched) do
             if f:IsShown() then
-                pcall(f.Hide, f)
+                ns.Try(f.Hide, f)
                 combatHidden[f] = true
             end
         end
@@ -560,7 +620,7 @@ end
 -- The target's class, or nil. The game may keep target info secret, and even
 -- testing a secret value can be an error.
 local function TargetClass()
-    local ok, class = pcall(function()
+    local ok, class = ns.Try(function()
         if UnitIsPlayer("target") then return (select(2, UnitClass("target"))) end
     end)
     if not ok or (issecretvalue and issecretvalue(class)) then return nil end
@@ -613,6 +673,7 @@ BINDING_NAME_JDRUCLASSCODEX_TOGGLE = "Toggle " .. ns.TITLE
 --   hideTrain        What can I train hidden in Options   trainFolds2     its folded sections
 --   groupRanks       one spellbook entry per spell, not per rank   hideMinimap, minimapAngle, minimapPinned
 --   prices, quoted, scans, priceBuild   training costs (TrainUI.lua)
+--   reportErrors     the Report all errors box (ns.Try, at the top of this file)
 local ev = CreateFrame("Frame")
 ns.RegisterEvents(ev, "ADDON_LOADED")
 ev:SetScript("OnEvent", function(self, _, name)

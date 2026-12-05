@@ -102,11 +102,11 @@ local function ReadAll(ids, standing)
         local v = GetTrainerServiceTypeFilter(f)
         old[f] = v and v ~= 0 or false
     end
-    local ok, total, unnamed, top = pcall(function()
+    local ok, total, unnamed, top = ns.Try(function()
         for _, f in ipairs(FILTERS) do SetTrainerServiceTypeFilter(f, true) end
         return ReadServices(ids, standing)
     end)
-    for _, f in ipairs(FILTERS) do pcall(SetTrainerServiceTypeFilter, f, old[f]) end
+    for _, f in ipairs(FILTERS) do ns.Try(SetTrainerServiceTypeFilter, f, old[f]) end
     if ok then return total, unnamed, top end
     return 0, 0, 0
 end
@@ -133,7 +133,7 @@ local function ScanTrainer(try)
     if npc and Saved("scans")[npc] == build and try == 1 then return end
     local total, unnamed, top = ReadAll(ids, plain(UnitReaction("npc", "player")))
     if (total == 0 or unnamed > 0) and try < SCAN_TRIES then
-        C_Timer.After(SCAN_WAIT, function() pcall(ScanTrainer, try + 1) end)
+        C_Timer.After(SCAN_WAIT, function() ns.Try(ScanTrainer, try + 1) end)
         return
     end
     if npc and total > 0 then Saved("scans")[npc] = build end
@@ -606,7 +606,7 @@ ev:SetScript("OnEvent", function(_, event)
         for _, key in ipairs({ "costs", "trainCollapsed", "p", "a", "b", "g", "w", "trainFolds" }) do JdruClassCodexDB[key] = nil end
     elseif event == "TRAINER_SHOW" then
         trainerOpen = true
-        C_Timer.After(0.2, function() pcall(ScanTrainer, 1) end)
+        C_Timer.After(0.2, function() ns.Try(ScanTrainer, 1) end)
     elseif event == "TRAINER_CLOSED" then
         trainerOpen = false
     else
