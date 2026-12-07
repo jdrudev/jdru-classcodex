@@ -13,6 +13,7 @@ Data\Abilities.lua
 Data\Talents.lua
 Data\Weapons.lua
 Data\Overrides.lua
+Bookmark.lua
 Core.lua
 SpellbookUI.lua
 WeaponUI.lua

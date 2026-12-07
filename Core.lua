@@ -208,73 +208,12 @@ function ns.FormatMoney(c)
 end
 
 ---------------------------------------------------------------------------
--- Bookmark tabs: 32px icons on the classic spellbook tab backdrop, hanging off
--- a window's edge. Used for classes (left), specs (right) and the tabs on the
--- native spellbook. The tooltip comes from .label, .labelColor and .hint.
+-- Bookmark tabs (Bookmark.lua, from the template): classes on the left, roles
+-- on the right, and the tabs on the native spellbook. Each names ClassCodex
+-- under its title, like every ClassCodex button, unless it's the title already.
 ---------------------------------------------------------------------------
--- The native spellbook's selected-tab art. It's drawn for tabs on top of the
--- page, so it's turned a quarter for the open side to face the window.
--- inset: how far the open side sits inside the icon. nil if the art is missing.
-local GLOW_ATLASES = { { "spellbook-Tab-Frame-Glow-C60", 1 }, { "spellbook-Tab-Frame-glow-gradient-C60", 0 } }
-local function AddGlow(b, side, atlas, inset)
-    local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
-    local file = info and (info.file or info.filename)
-    if not file then return nil end
-    local l, r, t, bot = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
-    local tex = b:CreateTexture(nil, "OVERLAY")
-    tex:SetTexture(file)
-    tex:SetSize(32 * 38 / 35, 32 * 43 / 36) -- 43x38 around a 36x35 icon, turned
-    if side == "LEFT" then
-        tex:SetTexCoord(r, t, l, t, r, bot, l, bot) -- bottom edge to the right
-        tex:SetPoint("RIGHT", -inset, 0)
-    else
-        tex:SetTexCoord(l, bot, r, bot, l, t, r, t) -- bottom edge to the left
-        tex:SetPoint("LEFT", inset, 0)
-    end
-    tex:Hide()
-    return tex
-end
-
-function ns.CreateBookmark(parent, side, onClick, name)
-    local b = CreateFrame("Button", name, parent)
-    b:SetSize(32, 32)
-    b.bg = b:CreateTexture(nil, "BACKGROUND")
-    b.bg:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
-    b.bg:SetSize(64, 64)
-    if side == "LEFT" then
-        b.bg:SetTexCoord(1, 0, 0, 1) -- mirrored
-        b.bg:SetPoint("TOPRIGHT", 3, 11)
-    else
-        b.bg:SetPoint("TOPLEFT", -3, 11)
-    end
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetAllPoints()
-    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b.glow = {}
-    for _, g in ipairs(GLOW_ATLASES) do b.glow[#b.glow + 1] = AddGlow(b, side, g[1], g[2]) end
-    if #b.glow == 0 then
-        local tex = b:CreateTexture(nil, "OVERLAY")
-        tex:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-        tex:SetBlendMode("ADD")
-        tex:SetAllPoints()
-        tex:Hide()
-        b.glow[1] = tex
-    end
-    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-    b:SetScript("OnClick", onClick)
-    b:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, side == "LEFT" and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
-        local c = self.labelColor or ns.GOLD
-        GameTooltip:SetText(self.label or "", c[1], c[2], c[3])
-        if self.label ~= ns.TITLE then ns.AddCredit() end
-        if self.hint then GameTooltip:AddLine(self.hint, 1, 1, 1, true) end
-        GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", GameTooltip_Hide)
-    function b:SetSelected(on)
-        for _, tex in ipairs(self.glow) do tex:SetShown(on) end
-    end
-    return b
+function ns.BookmarkTooltip(tab, tooltip)
+    if tab.label ~= ns.TITLE then ns.AddCredit(tooltip) end
 end
 
 ---------------------------------------------------------------------------
