@@ -743,19 +743,20 @@ function ns.CreateSpellbook(parent)
     CreateRoleTabs()
 
     -- the spec icons and role tabs belong to the window, so hide them with the book
-    book:SetScript("OnShow", function()
+    -- Each Shift tap (press and release without clicking) steps the hovered
+    -- spell's tooltip one rank down, wrapping to the max. Shift-click links.
+    -- Listened for only while the book is open.
+    book:SetScript("OnShow", function(self)
         specBar:Show()
         for _, t in ipairs(roleTabs) do t:Show() end
+        ns.RegisterEvents(self, "MODIFIER_STATE_CHANGED")
     end)
-    book:SetScript("OnHide", function()
+    book:SetScript("OnHide", function(self)
+        self:UnregisterAllEvents()
         searchBox:ClearFocus()
         specBar:Hide()
         for _, t in ipairs(roleTabs) do t:Hide() end
     end)
-
-    -- Each Shift tap (press and release without clicking) steps the hovered
-    -- spell's tooltip one rank down, wrapping to the max. Shift-click links.
-    ns.RegisterEvents(book, "MODIFIER_STATE_CHANGED")
     book:SetScript("OnEvent", function(_, _, key, down)
         if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
         if not (hovered and hovered:IsMouseOver()) then return end

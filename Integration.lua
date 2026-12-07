@@ -63,10 +63,10 @@ end
 -- /codex train
 function ns.ShowTrain()
     if JdruClassCodexDB.hideTrain then
-        return print(ns.CHAT_PREFIX .. "What can I train is hidden. Turn it back on in /codex options.")
+        return ns.Print("What can I train is hidden. Turn it back on in /codex options.")
     end
     if not (trainTab and PlayerSpellsFrame and PlayerSpellsFrame:IsShown() and OnSpellbook()) then
-        return print(ns.CHAT_PREFIX .. "open your spellbook, then click the plus tab on its right edge.")
+        return ns.Print("open your spellbook, then click the plus tab on its right edge.")
     end
     if not ns.TrainPaneShown() then ns.ToggleTrainPane(PlayerSpellsFrame) end
 end
@@ -74,7 +74,7 @@ end
 local function TryAttach()
     if codexTab or not PlayerSpellsFrame then return end
     if not ns.SafeCall(Attach) then
-        print(ns.CHAT_PREFIX .. "couldn't add the spellbook tabs. Use /codex instead.")
+        ns.Print("couldn't add the spellbook tabs. Use /codex instead.")
     end
 end
 

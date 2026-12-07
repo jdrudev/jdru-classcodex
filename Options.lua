@@ -3,10 +3,10 @@
 The page under Options > AddOns > Jdru ClassCodex: what the addon does, the
 window scale (JdruClassCodexDB.scale, also /codex scale and /codex reset), hiding
 What can I train (JdruClassCodexDB.hideTrain), one spellbook entry per rank
-(unless groupRanks), the minimap button (hideMinimap) and every slash command.
+(unless groupRanks), the minimap button (minimap) and every slash command.
 
-Uses the Settings API (canvas layout) when the client has it, else the old
-Interface Options. /codex options opens it.
+Shared.lua registers it (ns.RegisterOptions) and opens it (ns.OpenOptions, also
+/codex options).
 ]]
 
 local _, ns = ...
@@ -25,32 +25,9 @@ local COMMANDS = {
     { "/codex options", "Open this page" },
 }
 
-local category -- Settings category, for /codex options
-
 local function Build()
     local f = CreateFrame("Frame")
-    f.name = ns.TITLE
-
-    local icon = f:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(40, 40)
-    icon:SetPoint("TOPLEFT", 16, -16)
-    icon:SetTexture(ns.ADDON_ICON)
-    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, -2)
-    title:SetText(ns.TITLE .. ns.VERSION_TEXT)
-
-    local by = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    by:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    by:SetText("Every class's spellbook and talents, in game")
-
-    local desc = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    desc:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -14)
-    desc:SetPoint("RIGHT", f, "RIGHT", -24, 0)
-    desc:SetJustifyH("LEFT")
-    desc:SetJustifyV("TOP")
-    desc:SetText(DESCRIPTION)
+    local desc = ns.OptionsHeader(f, DESCRIPTION)
 
     -- options
     local optHeader = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -123,9 +100,9 @@ local function Build()
             if ns.spellbook and ns.spellbook:IsVisible() then ns.RefreshSpellbook() end
         end)
     local minimap = Check(split, "Show the minimap button",
-        function() return not JdruClassCodexDB.hideMinimap end,
+        function() return ns.db.minimap end,
         function(on)
-            JdruClassCodexDB.hideMinimap = not on or nil
+            ns.db.minimap = on
             ns.UpdateMinimap()
         end)
 
@@ -161,35 +138,5 @@ local function Build()
     return f
 end
 
-local function Register()
-    local panel = Build()
-    ns.OptionsErrors(panel)
-    if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
-        category = Settings.RegisterCanvasLayoutCategory(panel, ns.TITLE)
-        Settings.RegisterAddOnCategory(category)
-    elseif InterfaceOptions_AddCategory then
-        InterfaceOptions_AddCategory(panel)
-        category = panel
-    end
-end
-
-function ns.OpenOptions()
-    if not category then return end
-    if InCombatLockdown() then -- opening the panel is restricted in combat
-        print(ns.CHAT_PREFIX .. "the options can't open in combat.")
-        return
-    end
-    if Settings and Settings.OpenToCategory and category.GetID then
-        Settings.OpenToCategory(category:GetID())
-    elseif InterfaceOptionsFrame_OpenToCategory then
-        InterfaceOptionsFrame_OpenToCategory(category)
-        InterfaceOptionsFrame_OpenToCategory(category) -- the old panel needs it twice
-    end
-end
-
-local ev = CreateFrame("Frame")
-ns.RegisterEvents(ev, "PLAYER_LOGIN")
-ev:SetScript("OnEvent", function(self)
-    self:UnregisterAllEvents()
-    if not ns.SafeCall(Register) then print(ns.CHAT_PREFIX .. "couldn't add the options page.") end
-end)
+-- Shared.lua builds and registers it at login, and adds the Report all errors box
+ns.RegisterOptions(Build)

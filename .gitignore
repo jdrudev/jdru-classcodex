@@ -5,8 +5,10 @@ __pycache__/
 
 # Local only
 /dev/deploy.ps1
-/dev/tools/source
+/dev/check.ps1
+/dev/exceptions.json
 /dev/docs
+/dev/tools/source
 
 # Windows
 Thumbs.db

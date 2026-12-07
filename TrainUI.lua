@@ -111,10 +111,7 @@ local function ReadAll(ids, standing)
     return 0, 0, 0
 end
 
-local function plain(v)
-    if issecretvalue and issecretvalue(v) then return nil end
-    return v
-end
+local plain = ns.Plain -- nil for a secret value
 
 local trainerOpen
 local SCAN_TRIES, SCAN_WAIT = 4, 0.5
@@ -541,7 +538,9 @@ end
 
 ---------------------------------------------------------------------------
 -- The pane: covers everything under the native spellbook's title bar. It's an
--- ordinary frame on top, so nothing of Blizzard's is changed or hidden.
+-- ordinary frame on top, so nothing of Blizzard's is changed or hidden. It's part
+-- of the native window, not one of ours, so it isn't given to ns.HideInCombat: it
+-- opens and closes with the spellbook.
 ---------------------------------------------------------------------------
 local function CreatePane(root)
     pane = CreateFrame("Frame", "JdruClassCodexTrainPane", root)

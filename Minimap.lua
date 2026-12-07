@@ -1,20 +1,27 @@
---[[ ClassCodex: Minimap.lua
+--[[ Minimap.lua: the same file in every Jdru addon that has a minimap button. Don't
+edit it in an addon: change jdru-template/patterns/Minimap.lua, then run sync.ps1.
 
-The minimap button: click to open or close ClassCodex (like /codex),
-right-click for a small menu, drag to move it around the edge. Same look and
-behaviour as the other Jdru addons' buttons.
+The minimap button: click to open (ns.Toggle), right-click for a small menu, drag
+to move it around the edge. Every Jdru addon's button looks and behaves the same,
+and Jdru Addon Menu collects them all.
 
-JdruClassCodexDB: hideMinimap (Options), minimapAngle, minimapPinned.
+To use it: copy this file unchanged, add it to the .toc after Options.lua, and add
+to DEFAULTS in Core.lua:  minimap = true, minimapPinned = false  (minimapAngle
+is saved only once the player drags the button). Add a "Show the minimap
+button" checkbox to Options.lua that sets ns.db.minimap and calls ns.UpdateMinimap().
 ]]
 
-local _, ns = ...
+local addonName, ns = ...
+
+-- The frame's name starts with the addon's folder name; the -dev copy shares it
+local FRAME_NAME = addonName:gsub("%-dev$", "") .. "MinimapButton"
 
 local DEFAULT_ANGLE = 225 -- degrees around the minimap: bottom-left, the usual spot for addon buttons
 
 local button
 
 local function Place()
-    local angle = math.rad(JdruClassCodexDB.minimapAngle or DEFAULT_ANGLE)
+    local angle = math.rad(ns.db.minimapAngle or DEFAULT_ANGLE)
     local radius = Minimap:GetWidth() / 2 + 5
     button:ClearAllPoints()
     button:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
@@ -25,26 +32,26 @@ local function FollowCursor()
     local scale = Minimap:GetEffectiveScale()
     local x, y = GetCursorPosition()
     if not mx then return end
-    JdruClassCodexDB.minimapAngle = math.deg(math.atan2(y / scale - my, x / scale - mx)) % 360
+    ns.db.minimapAngle = math.deg(math.atan2(y / scale - my, x / scale - mx)) % 360
     Place()
 end
 
 local function StopFollowing(self) self:SetScript("OnUpdate", nil) end
 
 local function ShowMenu()
-    if not (MenuUtil and MenuUtil.CreateContextMenu) then return ns.OpenOptions() end
-    -- not on the button: addons that collect minimap buttons keep it hidden
-    MenuUtil.CreateContextMenu(UIParent, function(_, root)
+    -- not owned by the button: addons that collect minimap buttons keep it hidden
+    local menu = ns.ContextMenu(function(_, root)
         root:CreateTitle(ns.TITLE)
         root:CreateButton("Options", function() ns.OpenOptions() end)
         root:CreateCheckbox("Pin this button",
-            function() return JdruClassCodexDB.minimapPinned end,
-            function() JdruClassCodexDB.minimapPinned = not JdruClassCodexDB.minimapPinned or nil end)
+            function() return ns.db.minimapPinned end,
+            function() ns.db.minimapPinned = not ns.db.minimapPinned end)
     end)
+    if not menu then ns.OpenOptions() end -- no menus in this game
 end
 
 local function Build()
-    button = CreateFrame("Button", "JdruClassCodexMinimapButton", Minimap)
+    button = CreateFrame("Button", FRAME_NAME, Minimap)
     button:SetSize(31, 31)
     button:SetFrameStrata("MEDIUM")
     button:SetFrameLevel(8)
@@ -68,10 +75,10 @@ local function Build()
     button:RegisterForDrag("LeftButton")
     button:SetScript("OnClick", function(_, which)
         GameTooltip:Hide()
-        if which == "RightButton" then ShowMenu() else SlashCmdList.JDRUCLASSCODEX("") end
+        if which == "RightButton" then ShowMenu() else ns.Toggle() end
     end)
     button:SetScript("OnDragStart", function(self)
-        if JdruClassCodexDB.minimapPinned then return end
+        if ns.db.minimapPinned then return end
         GameTooltip:Hide()
         self:SetScript("OnUpdate", FollowCursor)
     end)
@@ -81,15 +88,15 @@ local function Build()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(ns.TITLE)
         GameTooltip:AddLine("Click to open. Right-click for the menu.", 1, 1, 1)
-        if not JdruClassCodexDB.minimapPinned then GameTooltip:AddLine("Drag to move.", 1, 1, 1) end
+        if not ns.db.minimapPinned then GameTooltip:AddLine("Drag to move.", 1, 1, 1) end
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 function ns.UpdateMinimap()
-    if not Minimap then return end
-    local show = not JdruClassCodexDB.hideMinimap
+    if not Minimap or not ns.db then return end
+    local show = ns.db.minimap
     if not button then
         if not show then return end
         Build()
@@ -102,5 +109,5 @@ local ev = CreateFrame("Frame")
 ns.RegisterEvents(ev, "PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
-    if not ns.SafeCall(ns.UpdateMinimap) then print(ns.CHAT_PREFIX .. "couldn't add the minimap button.") end
+    if not ns.SafeCall(ns.UpdateMinimap) then ns.Print("couldn't add the minimap button.") end
 end)

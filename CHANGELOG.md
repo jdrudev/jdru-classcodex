@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+- A Report all errors box at the bottom of the options page, for finding bugs.
+- The minimap button's right-click menu looks like its tooltip, as in the other Jdru addons.
+- The options page shows the same short description as the addon list.
+
 ## 1.2.1
 - The ClassCodex window gets out of the way when combat starts, and comes back when it ends.
 - The talent view opens in the middle of the screen. The spellbook keeps its own place, and moving the talent view no longer moves it.

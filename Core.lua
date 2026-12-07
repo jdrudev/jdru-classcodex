@@ -5,76 +5,6 @@ Files load in .toc order and share one private table, ns.
 
 local addonName, ns = ...
 
----------------------------------------------------------------------------
--- Errors (ETHOS 7), copied from jdru-template/template/Shared.lua until this addon
--- moves to Shared.lua. Nothing is caught silently while "Report all errors" is
--- ticked on the options page: every error ns.Try catches then goes to the error
--- display (or BugSack) with its stack. Never use a bare pcall.
----------------------------------------------------------------------------
--- The saved table, found by name so this works before and without ns.db. A -dev copy
--- saves under the same name as the release.
-local SAVED = (addonName:gsub("%-dev$", "")) .. "DB"
-
-function ns.ReportingErrors()
-    local saved = _G[SAVED]
-    return type(saved) == "table" and saved.reportErrors == true
-end
-
-function ns.SetReportingErrors(on)
-    if type(_G[SAVED]) ~= "table" then _G[SAVED] = {} end
-    _G[SAVED].reportErrors = on and true or nil
-end
-
--- Runs inside the error, so the error handler sees the whole stack
-local function Report(err)
-    geterrorhandler()(err)
-    return err
-end
-
--- Whether xpcall passes arguments on (retail's does); if not, they're wrapped
-local XPCALL_ARGS = select(2, xpcall(function(v) return v end, Report, true)) == true
-
-local function Guarded(fn, ...)
-    if XPCALL_ARGS then return xpcall(fn, Report, ...) end
-    local n, args = select("#", ...), { ... }
-    return xpcall(function() return fn(unpack(args, 1, n)) end, Report)
-end
-
--- pcall, for a call that may fail (a secret value, a missing function, a blocked
--- action): returns true and its results, or false and the error. With reporting on,
--- the error is reported too. With it off it's a plain pcall, cheap in busy code.
-function ns.Try(fn, ...)
-    if not ns.ReportingErrors() then return pcall(fn, ...) end
-    return Guarded(fn, ...)
-end
-
--- Runs code whose failure must always be seen: another addon's (a callback), or a
--- step of ours that something else mustn't wait on. If it fails, the error and its
--- stack go to the error handler, ticked or not, and this addon carries on. Returns
--- true if it ran without error.
-function ns.SafeCall(fn, ...)
-    if type(fn) ~= "function" then return false end
-    return (Guarded(fn, ...))
-end
-
--- The "Report all errors" tick box, at the bottom of the options page
-function ns.OptionsErrors(f)
-    local b = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    b:SetPoint("BOTTOMLEFT", 16, 36)
-    local label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("LEFT", b, "RIGHT", 6, 0)
-    label:SetText("Report all errors")
-    b:SetHitRectInsets(0, -label:GetStringWidth() - 6, 0, 0)
-    local note = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    note:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
-    note:SetPoint("RIGHT", f, "RIGHT", -24, 0)
-    note:SetJustifyH("LEFT")
-    note:SetText("For finding bugs. Shows every error this addon catches, even harmless ones, in BugSack or with /console scriptErrors 1.")
-    b:SetScript("OnShow", function(self) self:SetChecked(ns.ReportingErrors()) end)
-    b:SetScript("OnClick", function(self) ns.SetReportingErrors(self:GetChecked()) end)
-    return b
-end
-
 ns.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
 -- ChrClasses IDs. The client's class masks use bit (ID - 1); 6 and 10 are
@@ -118,19 +48,10 @@ ns.TREE_ICONS = {
     WarriorArms = 132292, WarriorFury = 132347, WarriorProtection = 134952,
 }
 
-ns.TITLE = "Jdru ClassCodex"
-ns.ADDON_ICON = "Interface\\Icons\\INV_Misc_Book_09" -- keep in step with the .toc IconTexture
+-- ns.TITLE, ns.ADDON_ICON, ns.VERSION and the safe helpers come from Shared.lua
 ns.ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- circular mask texture (fallback)
-ns.CHAT_PREFIX = "|cffffd100" .. ns.TITLE .. ":|r "
 
--- The release tag from the .toc, e.g. "v1.0.1"; a local copy still has the packager's
--- placeholder, so it's "dev"
-do
-    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-    local version = get and get(addonName, "Version")
-    ns.VERSION = type(version) == "string" and (version:find("@") and "dev" or "v" .. version:gsub("^v", "")) or nil
-end
--- The version, in grey, to go after a title
+-- The version, in grey, to go after the window's title
 ns.VERSION_TEXT = ns.VERSION and "  |cff999999" .. ns.VERSION .. "|r" or ""
 
 ---------------------------------------------------------------------------
@@ -241,61 +162,6 @@ function ns.AddCredit(tooltip)
     (tooltip or GameTooltip):AddLine(ns.TITLE, 0.55, 0.55, 0.55)
 end
 
--- Register events safely. WoW Forever doesn't have every retail/Classic event
--- (LEARNED_SPELL_IN_TAB, for one), and registering an unknown event is an
--- error. Events the client doesn't know are skipped. Returns how many were
--- registered. Never pass COMBAT_LOG_EVENT_UNFILTERED: it's protected in
--- Forever, and that error can't be caught.
-function ns.RegisterEvents(frame, ...)
-    local valid = C_EventUtils and C_EventUtils.IsEventValid
-    local n = 0
-    for i = 1, select("#", ...) do
-        local e = select(i, ...)
-        if valid then
-            if valid(e) then frame:RegisterEvent(e); n = n + 1 end
-        elseif ns.Try(frame.RegisterEvent, frame, e) then
-            n = n + 1
-        end
-    end
-    return n
-end
-
--- Windows out of the way in combat: hidden when it starts, back when it ends.
--- Only for plain frames: a secure one can't be shown or hidden in combat.
-local combatWatched, combatHidden = {}, {}
-ns.HidingForCombat = false -- true while windows are being hidden for combat: OnHide handlers check it
-
--- Watch a window. onRestore(frame), optional, reopens it instead of frame:Show(), and
--- may choose not to. A window opened during combat stays open.
-function ns.HideInCombat(frame, onRestore)
-    if combatWatched[frame] then return end
-    combatWatched[frame] = onRestore or true
-    frame:HookScript("OnShow", function(self) combatHidden[self] = nil end) -- opened again: not tucked away
-end
-
-local combatEvents = CreateFrame("Frame")
-ns.RegisterEvents(combatEvents, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED")
-combatEvents:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_REGEN_DISABLED" then
-        ns.HidingForCombat = true
-        for f in pairs(combatWatched) do
-            if f:IsShown() then
-                ns.Try(f.Hide, f)
-                combatHidden[f] = true
-            end
-        end
-        ns.HidingForCombat = false
-        return
-    end
-    for f in pairs(combatHidden) do
-        combatHidden[f] = nil
-        local restore = combatWatched[f]
-        if not f:IsShown() then
-            if type(restore) == "function" then ns.SafeCall(restore, f) else f:Show() end
-        end
-    end
-end)
-
 -- Shift-click: put a spell link into the open chat box (or start one).
 function ns.LinkSpell(id)
     if not id then return false end
@@ -320,13 +186,13 @@ end
 
 function ns.PlayerClass() return select(2, UnitClass("player")) end
 
--- Does the player know this spell (any rank ID)?
+-- Does the player know this spell (any rank ID)? False if the client can't say.
 function ns.Knows(id)
     local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
     if bank and C_SpellBook and C_SpellBook.IsSpellKnownOrInSpellBook then
         return C_SpellBook.IsSpellKnownOrInSpellBook(id, bank, false) -- false: not overrides
     end
-    return IsPlayerSpell ~= nil and IsPlayerSpell(id) -- old name, only there with a game setting on
+    return false
 end
 
 -- Copper amount as coins, or as "1g 20s" in the game's colourblind mode
@@ -609,23 +475,27 @@ function ns.Show(class, mode)
     frame:Show()
 end
 
--- Opens the window on a view ("spells" or "talents"), or closes it if it's there already
-function ns.Toggle(mode)
-    if frame and frame:IsShown() and ns.state.mode == mode then frame:Hide() else ns.Show(nil, mode) end
-end
-
----------------------------------------------------------------------------
--- Slash commands & key binding (Bindings.xml)
----------------------------------------------------------------------------
 -- The target's class, or nil. The game may keep target info secret, and even
 -- testing a secret value can be an error.
 local function TargetClass()
     local ok, class = ns.Try(function()
         if UnitIsPlayer("target") then return (select(2, UnitClass("target"))) end
     end)
-    if not ok or (issecretvalue and issecretvalue(class)) then return nil end
+    class = ok and ns.Plain(class) or nil
     return class and ns.CLASS_NAMES[class] and class or nil
 end
+
+-- Opens the window on a view ("spells" or "talents"), or closes it if it's there
+-- already. With no view (/codex, the key binding, the minimap button) a second
+-- press always closes, and it opens on the target's class if there is one.
+function ns.Toggle(mode)
+    if frame and frame:IsShown() and (not mode or ns.state.mode == mode) then return frame:Hide() end
+    ns.Show(not mode and TargetClass() or nil, mode)
+end
+
+---------------------------------------------------------------------------
+-- Slash commands & key binding (Bindings.xml)
+---------------------------------------------------------------------------
 
 -- "rog", "Rogue", "ROGUE" -> "ROGUE"
 local function FindClass(arg)
@@ -641,20 +511,17 @@ SlashCmdList.JDRUCLASSCODEX = function(msg)
     local first, rest = msg:match("^(%S*)%s*(.-)$")
     local mode = (rest == "talents" or rest == "t") and "talents" or nil
     if first == "" then
-        -- the key binding runs this too: a second press always closes
-        if frame and frame:IsShown() then return frame:Hide() end
-        local tc = TargetClass()
-        return ns.Show(tc)
+        return ns.Toggle() -- the key binding runs this too
     elseif first == "target" or first == "t" then
         local tc = TargetClass()
-        if not tc then return print(ns.CHAT_PREFIX .. "target a player first.") end
+        if not tc then return ns.Print("target a player first.") end
         return ns.Show(tc, mode)
     elseif first == "reset" then
         ns.ResetPosition()
-        return print(ns.CHAT_PREFIX .. "window position and size reset.")
+        return ns.Print("window position and size reset.")
     elseif first == "scale" then
-        if ns.SetScale(rest) then return print(ns.CHAT_PREFIX .. "scale set to " .. rest .. ".") end
-        return print(ns.CHAT_PREFIX .. "/codex scale 0.5-1.5 (default: same as the spellbook; /codex reset)")
+        if ns.SetScale(rest) then return ns.Print("scale set to " .. rest .. ".") end
+        return ns.Print("/codex scale 0.5-1.5 (default: same as the spellbook; /codex reset)")
     elseif first == "train" then
         return ns.ShowTrain()
     elseif first == "options" or first == "config" or first == "settings" then
@@ -662,23 +529,35 @@ SlashCmdList.JDRUCLASSCODEX = function(msg)
     end
     local c = FindClass(first)
     if c then return ns.Show(c, mode) end
-    print(ns.CHAT_PREFIX .. "/codex [class] [talents]  |  /codex target  |  /codex train  |  /codex reset  |  /codex scale 1  |  /codex options")
+    ns.Print("/codex [class] [talents]  |  /codex target  |  /codex train  |  /codex reset  |  /codex scale 1  |  /codex options")
 end
 
 BINDING_HEADER_JDRUCLASSCODEX = ns.TITLE
 BINDING_NAME_JDRUCLASSCODEX_TOGGLE = "Toggle " .. ns.TITLE
 
--- JdruClassCodexDB (saved per account) holds:
+-- JdruClassCodexDB (saved per account, also ns.db) holds:
 --   pos, scale       window position and size          lastClass       class last viewed
 --   hideTrain        What can I train hidden in Options   trainFolds2     its folded sections
---   groupRanks       one spellbook entry per spell, not per rank   hideMinimap, minimapAngle, minimapPinned
+--   groupRanks       one spellbook entry per spell, not per rank
+--   minimap, minimapAngle, minimapPinned   the minimap button (Minimap.lua)
 --   prices, quoted, scans, priceBuild   training costs (TrainUI.lua)
---   reportErrors     the Report all errors box (ns.Try, at the top of this file)
+--   reportErrors     the Report all errors box (ns.Try, in Shared.lua)
+local DEFAULTS = { minimap = true, minimapPinned = false }
+
 local ev = CreateFrame("Frame")
 ns.RegisterEvents(ev, "ADDON_LOADED")
 ev:SetScript("OnEvent", function(self, _, name)
-    if name == addonName then
-        JdruClassCodexDB = JdruClassCodexDB or {}
-        self:UnregisterEvent("ADDON_LOADED")
+    if name ~= addonName then return end
+    self:UnregisterEvent("ADDON_LOADED")
+    JdruClassCodexDB = JdruClassCodexDB or {}
+    local db = JdruClassCodexDB
+    -- before 1.3.0 the minimap button was hidden with hideMinimap
+    if db.hideMinimap ~= nil then
+        if db.minimap == nil then db.minimap = not db.hideMinimap end
+        db.hideMinimap = nil
     end
+    for k, v in pairs(DEFAULTS) do
+        if db[k] == nil then db[k] = v end
+    end
+    ns.db = db
 end)
