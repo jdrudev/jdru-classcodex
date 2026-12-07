@@ -9,6 +9,10 @@ To use it: copy this file unchanged, add it to the .toc after Options.lua, and a
 to DEFAULTS in Core.lua:  minimap = true, minimapPinned = false  (minimapAngle
 is saved only once the player drags the button). Add a "Show the minimap
 button" checkbox to Options.lua that sets ns.db.minimap and calls ns.UpdateMinimap().
+
+Optional, for an addon whose button changes: ns.AddonIcon() returns the icon to
+show instead of ns.ADDON_ICON, and ns.SetMinimapIcon(icon) changes it later.
+ns.MinimapTooltip(tooltip) adds lines under the title.
 ]]
 
 local addonName, ns = ...
@@ -19,6 +23,15 @@ local FRAME_NAME = addonName:gsub("%-dev$", "") .. "MinimapButton"
 local DEFAULT_ANGLE = 225 -- degrees around the minimap: bottom-left, the usual spot for addon buttons
 
 local button
+
+-- The addon's own icon, or the one ns.AddonIcon picks
+local function Icon()
+    if ns.AddonIcon then
+        local ok, icon = ns.Try(ns.AddonIcon)
+        if ok and icon then return icon end
+    end
+    return ns.ADDON_ICON
+end
 
 local function Place()
     local angle = math.rad(ns.db.minimapAngle or DEFAULT_ANGLE)
@@ -64,8 +77,9 @@ local function Build()
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetSize(17, 17)
     icon:SetPoint("TOPLEFT", 7, -6)
-    icon:SetTexture(ns.ADDON_ICON)
+    icon:SetTexture(Icon())
     icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    button.icon = icon
     local border = button:CreateTexture(nil, "OVERLAY")
     border:SetSize(53, 53)
     border:SetPoint("TOPLEFT")
@@ -87,6 +101,7 @@ local function Build()
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(ns.TITLE)
+        if ns.MinimapTooltip then ns.SafeCall(ns.MinimapTooltip, GameTooltip) end
         GameTooltip:AddLine("Click to open. Right-click for the menu.", 1, 1, 1)
         if not ns.db.minimapPinned then GameTooltip:AddLine("Drag to move.", 1, 1, 1) end
         GameTooltip:Show()
@@ -111,3 +126,8 @@ ev:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
     if not ns.SafeCall(ns.UpdateMinimap) then ns.Print("couldn't add the minimap button.") end
 end)
+
+-- Changes the button's icon, for an addon whose icon changes
+function ns.SetMinimapIcon(icon)
+    if button then button.icon:SetTexture(icon or ns.ADDON_ICON) end
+end
