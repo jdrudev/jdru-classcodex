@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1
+- Shared code brought up to date with the other Jdru addons. No visible changes.
+
 ## 1.3.0
 - A Report all errors box at the bottom of the options page, for finding bugs.
 - The minimap button's right-click menu looks like its tooltip, as in the other Jdru addons.
